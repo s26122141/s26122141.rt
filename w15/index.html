@@ -2949,13 +2949,12 @@
       document.getElementById('scanner-preview-panel').classList.add('hidden');
       document.getElementById('scanner-result-card').classList.add('hidden');
       document.getElementById('scanner-not-plant-box').classList.add('hidden');
-      document.getElementById('scanner-403-actions').classList.add('hidden');
       document.getElementById('scanner-result-placeholder').classList.remove('hidden');
       switchScannerInputMode('upload');
     }
 
-    async function fetchGeminiWithBackoff(url, payload, maxRetries = 3) {
-      let delay = 1000;
+    async function fetchGeminiWithBackoff(url, payload, maxRetries = 2) {
+      let delay = 900;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
           const response = await fetch(url, {
@@ -2964,21 +2963,30 @@
             body: JSON.stringify(payload)
           });
           if (!response.ok) {
-            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
-              await new Promise(res => setTimeout(res, delay));
-              delay *= 2;
-              continue;
-            }
             let errDetail = '';
             try {
               const errJson = await response.json();
               errDetail = errJson?.error?.message || '';
             } catch (_) {}
+
+            // 400/403/404 屬於金鑰無效、權限不足或模型不支援，不進行無效重試
+            if (response.status === 400 || response.status === 403 || response.status === 404) {
+              throw new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
+            }
+
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delay));
+              delay *= 2;
+              continue;
+            }
             throw new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
           }
           return await response.json();
         } catch (err) {
-          if (attempt === maxRetries) throw err;
+          const msg = String(err?.message || '');
+          if (msg.includes('HTTP 400') || msg.includes('HTTP 403') || msg.includes('HTTP 404') || attempt === maxRetries) {
+            throw err;
+          }
           await new Promise(res => setTimeout(res, delay));
           delay *= 2;
         }
@@ -3030,12 +3038,26 @@
           loadingOverlay.classList.add('hidden');
           reanalyzeBtn.disabled = false;
           runLocalFallbackRecognition(true);
-        }, 750);
+        }, 650);
+        return;
+      }
+
+      // 若未設定 Gemini API 金鑰，避免發出空金鑰請求導致連線異常，直接引導設定或使用本機辨識
+      if (!apiKey) {
+        loadingOverlay.classList.add('hidden');
+        reanalyzeBtn.disabled = false;
+        notPlantBox.classList.remove('hidden');
+        notPlantTitle.textContent = '尚未設定 Gemini API 金鑰';
+        document.getElementById('scanner-not-plant-reason').textContent =
+          '目前尚未設定 Google Gemini API 金鑰，因此無法連線至雲端 AI 進行影像辨識。請點擊下方「設定 Gemini API 金鑰」（可至 Google AI Studio 免費取得），或先使用「本機圖鑑特徵分析」。';
+        actions403.classList.remove('hidden');
+        showToast('請先設定 Gemini API 金鑰，或點擊本機圖鑑特徵分析', 'error');
         return;
       }
 
       const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const fallbackUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳純 JSON 物件（不要加上任何 Markdown 標記或額外說明文字）。
@@ -3093,12 +3115,37 @@ JSON 格式與欄位要求如下：
         try {
           result = await fetchGeminiWithBackoff(primaryUrl, jsonMimePayload, 1);
         } catch (firstErr) {
-          if (String(firstErr?.message || '').includes('403')) throw firstErr;
+          const msg1 = String(firstErr?.message || '');
+          if (msg1.includes('403') || msg1.includes('API_KEY_INVALID') || msg1.includes('API key not valid')) {
+            throw firstErr;
+          }
           try {
             result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
           } catch (secondErr) {
-            if (String(secondErr?.message || '').includes('403')) throw secondErr;
-            result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+            try {
+              result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+            } catch (thirdErr) {
+              try {
+                result = await fetchGeminiWithBackoff(fallbackUrl, simplePayload, 1);
+              } catch (fourthErr) {
+                // 若預設模型皆回傳 404，自動查詢該金鑰可用的 generateContent 模型清單並重試
+                const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+                if (!listRes.ok) throw fourthErr;
+                const listData = await listRes.json();
+                const availableModel = (listData.models || []).find(m =>
+                  Array.isArray(m.supportedGenerationMethods) &&
+                  m.supportedGenerationMethods.includes('generateContent') &&
+                  m.name &&
+                  m.name.includes('gemini') &&
+                  !m.name.includes('embedding') &&
+                  !m.name.includes('tts') &&
+                  !m.name.includes('image')
+                );
+                if (!availableModel) throw fourthErr;
+                const dynamicUrl = `https://generativelanguage.googleapis.com/v1beta/${availableModel.name}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                result = await fetchGeminiWithBackoff(dynamicUrl, simplePayload, 1);
+              }
+            }
           }
         }
 
@@ -3124,26 +3171,31 @@ JSON 格式與欄位要求如下：
         reanalyzeBtn.disabled = false;
 
         const errMsg = String(err?.message || '');
-        const isPermissionDenied = errMsg.includes('403') || errMsg.includes('API key') || errMsg.includes('Permission denied');
+        const isAuthOrKeyError =
+          errMsg.includes('403') ||
+          errMsg.includes('400') ||
+          errMsg.includes('API key') ||
+          errMsg.includes('API_KEY') ||
+          errMsg.includes('Permission denied');
 
-        if (isPermissionDenied && isCurrentImageSample) {
+        if (isAuthOrKeyError && isCurrentImageSample) {
           runLocalFallbackRecognition(true);
           return;
         }
 
         notPlantBox.classList.remove('hidden');
-        if (isPermissionDenied) {
-          notPlantTitle.textContent = 'AI 雲端服務權限驗證未通過 (HTTP 403)';
+        if (isAuthOrKeyError) {
+          notPlantTitle.textContent = 'Gemini API 金鑰無效或權限不足';
           document.getElementById('scanner-not-plant-reason').textContent =
-            '目前未設定有效的 Gemini API 金鑰或金鑰權限不足，導致無法連線至雲端視覺模型。您可點擊下方按鈕輸入免費 API 金鑰，或直接使用本機圖鑑特徵分析。';
+            `驗證失敗（${errMsg}）。請確認您貼上的 Gemini API 金鑰正確且未過期，或先點擊下方「使用本機圖鑑特徵分析」。`;
           actions403.classList.remove('hidden');
-          showToast('請設定 Gemini API 金鑰或改用本機特徵分析', 'error');
+          showToast('API 金鑰無效或權限不足，請重新確認金鑰', 'error');
         } else {
-          notPlantTitle.textContent = 'AI 辨識連線暫時異常';
+          notPlantTitle.textContent = 'AI 雲端辨識連線暫時異常';
           document.getElementById('scanner-not-plant-reason').textContent =
-            `連線過程中發生錯誤（${errMsg || '網路逾時'}），您可稍後重試或先使用本機圖鑑特徵分析。`;
+            `連線過程中發生錯誤（${errMsg || '網路請求失敗，請檢查網路或防火牆是否阻擋 generativelanguage.googleapis.com'}），您可點擊「重新辨識」或先使用本機圖鑑特徵分析。`;
           actions403.classList.remove('hidden');
-          showToast(`AI 辨識連線異常，請稍後再試`, 'error');
+          showToast('AI 辨識連線異常，請檢查網路或 API 金鑰設定', 'error');
         }
       }
     }
@@ -3391,7 +3443,8 @@ JSON 格式與欄位要求如下：
       submitBtn.disabled = true;
 
       const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const fallbackUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 使用者想要在植物百科中新增以下植物條目：「${rawNames}」。
@@ -3441,7 +3494,11 @@ ${extraNotes ? `使用者的額外需求與重點提醒：「${extraNotes}」。
           try {
             result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
           } catch (secondErr) {
-            result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+            try {
+              result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+            } catch (thirdErr) {
+              result = await fetchGeminiWithBackoff(fallbackUrl, simplePayload, 1);
+            }
           }
         }
 
