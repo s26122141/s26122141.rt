@@ -1,1025 +1,862 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>星弈五子棋 · Gomoku Online</title>
-  <!-- Tailwind CSS -->
+  <title>星弈五子棋 · Gomoku Online (GAS 雲端版)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: var(--font-sans);
+      font-family: 'Noto Sans TC', sans-serif;
       margin: 0;
       padding: 0;
       overflow-x: hidden;
-      transition: background-color 0.35s ease, color 0.35s ease;
-      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.3s ease, color 0.3s ease;
     }
 
-    /* 主題配色變數系統 */
-    body[data-theme="wood"] {
-      --bg-page: #f5efe6;
-      --bg-card: rgba(255, 252, 247, 0.92);
-      --border-card: #e2d5c1;
-      --text-main: #2c2218;
-      --text-muted: #786652;
-      --accent: #b45309;
-      --accent-hover: #92400e;
-      --board-bg: #dfb16c;
-      --board-border: #8c5828;
-      --board-shadow: 0 20px 45px -10px rgba(74, 44, 15, 0.35), inset 0 0 30px rgba(139, 87, 36, 0.25);
-      --grid-line: rgba(58, 35, 14, 0.78);
-      --coord-color: #5c3a18;
-    }
+    /* 三種視覺主題 */
+    body.theme-wood { background: #f4efe6; color: #3a2d1d; }
+    body.theme-wood .card-panel { background: #fffcf7; border: 1px solid #e2d5c1; box-shadow: 0 10px 30px rgba(74, 53, 32, 0.08); }
+    body.theme-wood .btn-primary { background: #b45309; color: #fff; }
+    body.theme-wood .btn-primary:hover { background: #92400e; }
 
-    body[data-theme="paper"] {
-      --bg-page: #f4f4f2;
-      --bg-card: rgba(255, 255, 255, 0.95);
-      --border-card: #e2e2df;
-      --text-main: #18181b;
-      --text-muted: #71717a;
-      --accent: #18181b;
-      --accent-hover: #3f3f46;
-      --board-bg: #faf9f5;
-      --board-border: #d4d4d0;
-      --board-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0,0,0,0.04);
-      --grid-line: rgba(39, 39, 42, 0.65);
-      --coord-color: #71717a;
-    }
+    body.theme-paper { background: #f8fafc; color: #0f172a; }
+    body.theme-paper .card-panel { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05); }
+    body.theme-paper .btn-primary { background: #1e293b; color: #fff; }
+    body.theme-paper .btn-primary:hover { background: #0f172a; }
 
-    body[data-theme="neon"] {
-      --bg-page: #090d16;
-      --bg-card: rgba(17, 24, 39, 0.88);
-      --border-card: rgba(56, 189, 248, 0.22);
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --accent: #06b6d4;
-      --accent-hover: #0891b2;
-      --board-bg: #0f172a;
-      --board-border: #1e293b;
-      --board-shadow: 0 0 40px rgba(6, 182, 212, 0.18), inset 0 0 25px rgba(15, 23, 42, 0.9);
-      --grid-line: rgba(56, 189, 248, 0.35);
-      --coord-color: #64748b;
-    }
+    body.theme-cyber { background: #090d16; color: #e2e8f0; }
+    body.theme-cyber .card-panel { background: #111827; border: 1px solid #1e293b; box-shadow: 0 10px 35px rgba(0, 240, 255, 0.08); }
+    body.theme-cyber .btn-primary { background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; }
+    body.theme-cyber .btn-primary:hover { opacity: 0.92; }
 
-    .theme-page {
-      background-color: var(--bg-page);
-      color: var(--text-main);
-    }
-
-    .theme-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-card);
-      backdrop-filter: blur(12px);
-    }
-
-    .theme-muted {
-      color: var(--text-muted);
-    }
-
-    /* 木紋質感疊加層 */
-    .board-container {
-      background-color: var(--board-bg);
-      border: 3px solid var(--board-border);
-      box-shadow: var(--board-shadow);
+    .board-wrapper {
       position: relative;
-      transition: all 0.35s ease;
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+      touch-action: manipulation;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
     }
 
-    body[data-theme="wood"] .board-container {
-      background-image:
-        repeating-linear-gradient(90deg, rgba(160, 102, 42, 0.06) 0px, rgba(160, 102, 42, 0.06) 2px, transparent 2px, transparent 9px),
-        radial-gradient(circle at 30% 30%, rgba(255, 236, 199, 0.28), transparent 70%);
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      15% { transform: translateY(-12px) scale(1.15); opacity: 1; }
+      85% { transform: translateY(-110px) scale(1); opacity: 1; }
+      100% { transform: translateY(-145px) scale(0.9); opacity: 0; }
     }
-
-    /* 彈幕 / 表情漂浮動畫 */
-    @keyframes floatUpReaction {
-      0% {
-        opacity: 0;
-        transform: translateY(20px) scale(0.7);
-      }
-      15% {
-        opacity: 1;
-        transform: translateY(0px) scale(1.08);
-      }
-      80% {
-        opacity: 1;
-        transform: translateY(-90px) scale(1);
-      }
-      100% {
-        opacity: 0;
-        transform: translateY(-130px) scale(0.9);
-      }
-    }
-
     .reaction-bubble {
-      animation: floatUpReaction 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      position: absolute;
+      bottom: 24px;
       pointer-events: none;
-    }
-
-    /* 棋子縮放進場微動畫 */
-    @keyframes pulseRing {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.18); opacity: 0.4; }
-    }
-
-    .turn-glow-black {
-      box-shadow: 0 0 0 2px #10b981, 0 8px 20px -4px rgba(16, 185, 129, 0.25);
-    }
-    .turn-glow-white {
-      box-shadow: 0 0 0 2px #3b82f6, 0 8px 20px -4px rgba(59, 130, 246, 0.25);
-    }
-
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(150, 150, 150, 0.35);
+      animation: floatUp 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
       border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
     }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .active-turn-dot { animation: pulseRing 1.6s infinite; }
   </style>
 </head>
-<body data-theme="wood" class="theme-page min-h-screen flex flex-col select-none">
+<body class="theme-wood min-h-screen flex flex-col">
 
   <!-- 頂部導覽列 -->
-  <header class="w-full border-b border-black/10 dark:border-white/10 sticky top-0 z-30 backdrop-blur-md bg-opacity-80" style="background-color: var(--bg-card);">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <!-- Logo 與標題 -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-md bg-gradient-to-br from-amber-600 to-amber-900 text-white font-black text-lg">
-          弈
-        </div>
-        <div>
-          <h1 class="font-black text-base sm:text-lg tracking-tight leading-none">星弈五子棋</h1>
-          <p class="text-[11px] theme-muted font-mono mt-0.5 hidden sm:block">GOMOKU ONLINE · 即時連線對戰</p>
+  <header class="w-full max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center font-black text-lg shadow">五</div>
+      <div>
+        <h1 class="text-lg font-black tracking-tight leading-none">星弈五子棋</h1>
+        <div class="flex items-center gap-1.5 mt-1">
+          <span id="connStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="connStatusText" class="text-[11px] opacity-75">GAS 雲端已連線</span>
         </div>
       </div>
+    </div>
 
-      <!-- 中間模式切換標籤 -->
-      <div class="flex items-center p-1 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5">
-        <button id="btnModeOnline" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-600 text-white shadow-sm">
-          🌐 線上連線
-        </button>
-        <button id="btnModeAI" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all theme-muted hover:opacity-80">
-          🤖 單人 AI
-        </button>
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- 模式切換 -->
+      <div class="flex rounded-xl p-1 bg-black/5 dark:bg-white/10 text-xs font-bold">
+        <button id="tabOnline" onclick="switchMode('online')" class="px-3 py-1.5 rounded-lg transition btn-primary">🌐 線上連線</button>
+        <button id="tabAI" onclick="switchMode('ai')" class="px-3 py-1.5 rounded-lg transition opacity-75 hover:opacity-100">🤖 單人 AI</button>
       </div>
 
-      <!-- 右側工具列：主題切換 & 音效 -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- 主題選擇器 -->
-        <div class="flex items-center rounded-xl p-1 bg-black/5 border border-black/5" title="切換棋盤主題">
-          <button data-set-theme="wood" class="theme-btn px-2 py-1 rounded-lg text-xs font-bold transition-all bg-white text-amber-900 shadow-sm" title="溫潤原木">
-            原木
-          </button>
-          <button data-set-theme="paper" class="theme-btn px-2 py-1 rounded-lg text-xs font-bold transition-all opacity-60 hover:opacity-100" title="極簡宣紙">
-            宣紙
-          </button>
-          <button data-set-theme="neon" class="theme-btn px-2 py-1 rounded-lg text-xs font-bold transition-all opacity-60 hover:opacity-100" title="賽博霓虹">
-            霓虹
-          </button>
-        </div>
+      <!-- 主題切換 -->
+      <select id="themeSelect" onchange="changeTheme(this.value)" class="text-xs font-bold px-2.5 py-2 rounded-xl border border-black/10 bg-white/80 text-slate-800 cursor-pointer">
+        <option value="wood">🪵 溫潤原木</option>
+        <option value="paper">📜 極簡宣紙</option>
+        <option value="cyber">🌌 賽博霓虹</option>
+      </select>
 
-        <!-- 音效開關 -->
-        <button id="btnToggleSound" class="w-9 h-9 rounded-xl flex items-center justify-center bg-black/5 hover:bg-black/10 transition-colors text-base" title="切換音效">
-          🔊
-        </button>
-      </div>
+      <!-- 手機防誤觸開關 -->
+      <button id="confirmToggleBtn" onclick="toggleConfirmMode()" class="text-xs font-bold px-2.5 py-2 rounded-xl border border-black/10 bg-white/80 text-slate-800" title="開啟後需點擊兩次確認落子，避免手機誤觸">
+        👆 防誤觸: <span id="confirmModeLabel">關</span>
+      </button>
+
+      <!-- 音效開關 -->
+      <button id="soundToggleBtn" onclick="toggleSound()" class="text-xs font-bold px-2.5 py-2 rounded-xl border border-black/10 bg-white/80 text-slate-800">
+        🔊
+      </button>
+
+      <!-- GAS 設定按鈕 -->
+      <button onclick="openGasModal()" class="text-xs font-bold px-2.5 py-2 rounded-xl border border-black/10 bg-white/80 text-slate-800" title="設定 GAS API 網址">
+        ⚙️
+      </button>
     </div>
   </header>
 
-  <!-- 全域 Toast 提示訊息容器 -->
-  <div id="toastContainer" class="fixed top-18 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+  <!-- 主內容區 -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 pb-8 pt-2 flex flex-col items-center justify-center">
 
-  <!-- 主要內容區 -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col">
+    <!-- 1. 線上連線大廳畫面 -->
+    <section id="lobbyView" class="w-full max-w-md card-panel rounded-3xl p-6 sm:p-8 transition-all">
+      <div class="text-center mb-6">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 mb-2">免註冊 · Google 試算表即時同步</span>
+        <h2 class="text-2xl font-black">開啟線上對戰</h2>
+        <p class="text-xs opacity-70 mt-1">建立房間後分享 4 碼房號給朋友，第 3 人加入自動進入觀戰席</p>
+      </div>
 
-    <!-- ==================== 畫面 1：線上連線大廳 (Lobby) ==================== -->
-    <section id="lobbyView" class="flex-1 flex items-center justify-center py-4">
-      <div class="w-full max-w-lg theme-card rounded-3xl p-6 sm:p-8 shadow-xl">
-        <div class="text-center mb-6">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 mb-3">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            即時雲端同步對戰室
-          </span>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">免註冊，一秒開局</h2>
-          <p class="text-sm theme-muted mt-1.5">建立房間並分享代碼給好友，支援即時對弈、觀戰與表情互動</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold mb-1.5 opacity-80">你的對戰暱稱</label>
+          <input id="playerNameInput" type="text" maxlength="12" placeholder="輸入暱稱（例如：棋聖小王）"
+            class="w-full px-4 py-3 rounded-xl border border-black/15 bg-white/90 text-slate-900 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- 玩家暱稱設定 -->
-        <div class="mb-6">
-          <label class="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">你的對戰暱稱</label>
-          <div class="flex gap-2">
-            <input id="inputNickname" type="text" maxlength="12" placeholder="輸入暱稱..."
-              class="flex-1 px-4 py-3 rounded-2xl bg-black/5 border border-black/10 focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold text-sm" />
-            <button id="btnRandomNick" class="px-3.5 py-3 rounded-2xl bg-black/5 hover:bg-black/10 text-sm font-bold transition" title="隨機產生暱稱">
-              🎲
-            </button>
-          </div>
+        <button id="createRoomBtn" onclick="createOnlineRoom()" class="w-full py-3.5 rounded-xl font-black text-sm shadow-lg btn-primary transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>✨ 建立新對戰房間</span>
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-current opacity-15"></div>
+          <span class="flex-shrink mx-3 text-xs opacity-50 font-bold">或輸入房號加入</span>
+          <div class="flex-grow border-t border-current opacity-15"></div>
         </div>
 
-        <!-- 建立新房間 -->
-        <div class="space-y-4">
-          <button id="btnCreateRoom" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-base shadow-lg shadow-amber-600/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-            <span>⚔️ 建立新對戰房間</span>
-          </button>
-
-          <div class="relative flex py-1 items-center">
-            <div class="flex-grow border-t border-black/10"></div>
-            <span class="flex-shrink mx-3 text-xs font-bold theme-muted">或輸入代碼加入房間</span>
-            <div class="flex-grow border-t border-black/10"></div>
-          </div>
-
-          <!-- 加入現有房間 -->
-          <div class="flex gap-2">
-            <input id="inputRoomCode" type="text" maxlength="6" placeholder="輸入 4~6 碼房號 (如 8821)"
-              class="flex-1 px-4 py-3 rounded-2xl bg-black/5 border border-black/10 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono font-bold uppercase tracking-widest text-center text-base" />
-            <button id="btnJoinRoom" class="px-6 py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm transition-all active:scale-[0.98]">
-              加入
-            </button>
-          </div>
-        </div>
-
-        <!-- 快速切換單人 AI 提示 -->
-        <div class="mt-6 pt-5 border-t border-black/10 flex items-center justify-between text-xs">
-          <span class="theme-muted">暫時沒有朋友在線上？</span>
-          <button id="btnLobbyToAI" class="font-bold text-amber-600 hover:underline flex items-center gap-1">
-            先與智慧 AI 切磋棋藝 →
+        <div class="flex gap-2">
+          <input id="roomCodeInput" type="text" maxlength="6" placeholder="輸入 4 碼房號"
+            class="flex-1 px-4 py-3 rounded-xl border border-black/15 bg-white/90 text-slate-900 font-black text-center tracking-widest uppercase text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button id="joinRoomBtn" onclick="joinOnlineRoom()" class="px-6 py-3 rounded-xl font-black text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow transition active:scale-95">
+            加入
           </button>
         </div>
       </div>
+
+      <div class="mt-6 pt-4 border-t border-current/10 flex items-center justify-between text-xs opacity-75">
+        <span>想先熱身練手感？</span>
+        <button onclick="switchMode('ai')" class="font-bold text-amber-600 hover:underline">切換至單人 AI 對戰 →</button>
+      </div>
     </section>
 
-    <!-- ==================== 畫面 2：對戰遊戲室 (Game Room) ==================== -->
-    <section id="gameView" class="hidden flex-1 flex flex-col lg:flex-row gap-4 sm:gap-6 items-center lg:items-start justify-center">
+    <!-- 2. 對戰棋盤主畫面（線上模式 & 單人 AI 共用） -->
+    <section id="gameView" class="hidden w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- 左側 / 上方：棋盤主舞台 -->
-      <div class="w-full max-w-[560px] flex flex-col items-center">
-        <!-- 狀態提示橫幅 -->
-        <div id="statusBanner" class="w-full mb-3 px-4 py-2.5 rounded-2xl theme-card flex items-center justify-between shadow-sm">
-          <div class="flex items-center gap-2.5">
-            <span id="statusIndicatorDot" class="w-3 h-3 rounded-full bg-amber-500 animate-pulse"></span>
-            <span id="statusText" class="font-bold text-sm sm:text-base">準備開始對局...</span>
-          </div>
-          <span id="moveCounterBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-black/5 theme-muted">
-            第 0 手
-          </span>
-        </div>
+      <!-- 左側：棋盤區 -->
+      <div class="lg:col-span-7 flex flex-col items-center w-full">
+        <div class="board-wrapper" id="boardWrapper">
+          <canvas id="gomokuCanvas"></canvas>
+          <div id="reactionLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
-        <!-- 棋盤容器 (含飄浮表情層) -->
-        <div id="boardWrapper" class="w-full aspect-square rounded-2xl sm:rounded-3xl p-2 sm:p-3.5 board-container select-none relative">
-          <canvas id="gomokuCanvas" class="w-full h-full block cursor-pointer rounded-xl"></canvas>
-
-          <!-- 飄浮表情彈幕層 -->
-          <div id="reactionOverlay" class="absolute inset-0 overflow-hidden pointer-events-none rounded-2xl"></div>
-
-          <!-- 勝負結算覆蓋卡片 (可隱藏查看棋盤) -->
-          <div id="winnerModal" class="hidden absolute inset-3 sm:inset-6 rounded-2xl bg-black/75 backdrop-blur-md text-white flex flex-col items-center justify-center p-6 text-center z-20 animate-fade-in">
-            <div id="winnerIcon" class="text-5xl mb-2">🏆</div>
-            <h3 id="winnerTitle" class="text-2xl sm:text-3xl font-black tracking-tight mb-1">黑棋獲勝！</h3>
-            <p id="winnerSubtitle" class="text-sm text-white/75 mb-6">五子連珠，精彩絕倫的對決</p>
-            <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-xs">
-              <button id="btnRematchModal" class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-sm shadow-lg transition active:scale-95">
+          <!-- 勝負結果覆蓋層 -->
+          <div id="winnerOverlay" class="hidden absolute inset-0 bg-black/65 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white z-20">
+            <div id="winnerEmoji" class="text-5xl mb-2">🏆</div>
+            <h3 id="winnerTitle" class="text-2xl sm:text-3xl font-black mb-1">黑棋獲勝！</h3>
+            <p id="winnerSubtitle" class="text-sm opacity-85 mb-5">五子連珠，精彩絕倫！</p>
+            <div class="flex gap-3">
+              <button onclick="requestRestart()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-lg transition">
                 🔄 再來一局
               </button>
-              <button id="btnInspectBoard" class="py-3 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition">
+              <button onclick="hideWinnerOverlay()" class="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-sm transition">
                 檢視棋盤
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 棋盤下方輔助控制列 (防誤觸開關 & 確認落子按鈕) -->
-        <div class="w-full mt-3 flex items-center justify-between gap-2 px-1">
-          <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-medium theme-muted hover:opacity-90">
-            <input id="chkConfirmMode" type="checkbox" class="w-4 h-4 rounded accent-amber-600 cursor-pointer" />
-            <span>防誤觸二次確認 (推薦手機開啟)</span>
-          </label>
-
-          <!-- 當有預覽落子時顯示快速確認按鈕 -->
-          <button id="btnConfirmMove" class="hidden px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md transition active:scale-95">
-            ✓ 確認落子
-          </button>
+        <!-- 手機防誤觸確認按鈕 -->
+        <div id="confirmMoveBar" class="hidden mt-3 flex items-center gap-3 bg-amber-600 text-white px-5 py-2.5 rounded-full shadow-lg">
+          <span class="text-xs font-bold">已預覽落子位置</span>
+          <button onclick="confirmPreviewMove()" class="px-3.5 py-1 rounded-full bg-white text-amber-800 font-black text-xs shadow">✓ 確認下這步</button>
+          <button onclick="cancelPreviewMove()" class="text-xs opacity-80 hover:opacity-100">取消</button>
         </div>
       </div>
 
-      <!-- 右側 / 下方：資訊與互動控制面板 -->
-      <aside class="w-full max-w-[560px] lg:w-80 xl:w-96 flex flex-col gap-3.5">
+      <!-- 右側：資訊與互動面板 -->
+      <div class="lg:col-span-5 w-full space-y-4">
 
-        <!-- 房間資訊卡 (僅線上模式顯示) -->
-        <div id="roomInfoCard" class="theme-card rounded-2xl p-4 shadow-sm">
-          <div class="flex items-center justify-between">
+        <!-- 房間狀態卡片 -->
+        <div class="card-panel rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-current/10">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider theme-muted block">對戰房間代碼</span>
-              <div class="flex items-center gap-2 mt-0.5">
-                <span id="displayRoomCode" class="font-mono font-black text-2xl tracking-widest text-amber-600">----</span>
-                <span id="roleBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-black/5">連線中</span>
+              <span id="modeBadge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600">線上連線對戰</span>
+              <div id="roomHeaderInfo" class="flex items-center gap-2 mt-1.5">
+                <span class="text-xs opacity-70">房號：</span>
+                <span id="displayRoomCode" class="text-xl font-black tracking-widest text-amber-600">----</span>
+                <button onclick="copyRoomCode()" class="text-xs px-2 py-1 rounded-lg bg-black/5 hover:bg-black/10 font-bold">📋 複製</button>
               </div>
             </div>
-            <button id="btnCopyRoom" class="px-3.5 py-2.5 rounded-xl bg-amber-600/15 hover:bg-amber-600/25 text-amber-700 dark:text-amber-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95">
-              <span>📋 複製房號</span>
+
+            <button onclick="leaveGame()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 transition">
+              離開對局
             </button>
           </div>
-          <div id="spectatorBar" class="hidden mt-2.5 pt-2.5 border-t border-black/10 text-xs theme-muted flex items-center justify-between">
-            <span>👁️ 觀戰席人數</span>
-            <span id="spectatorCount" class="font-mono font-bold">0 人</span>
-          </div>
-        </div>
 
-        <!-- 單人 AI 難度選擇卡 (僅 AI 模式顯示) -->
-        <div id="aiInfoCard" class="hidden theme-card rounded-2xl p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider theme-muted">🤖 AI 對手強度</span>
-            <span class="text-xs font-bold text-amber-600">攻防啟發式演算法</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button data-ai-level="easy" class="ai-lvl-btn py-2 rounded-xl text-xs font-bold bg-black/5 opacity-65 hover:opacity-100 transition">入門</button>
-            <button data-ai-level="medium" class="ai-lvl-btn py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-sm transition">棋士</button>
-            <button data-ai-level="hard" class="ai-lvl-btn py-2 rounded-xl text-xs font-bold bg-black/5 opacity-65 hover:opacity-100 transition">大師</button>
-          </div>
-        </div>
-
-        <!-- 雙方選手狀態卡 -->
-        <div class="grid grid-cols-2 gap-3">
-          <!-- 黑棋玩家 -->
-          <div id="cardBlack" class="theme-card rounded-2xl p-3.5 transition-all relative overflow-hidden">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-zinc-700 to-black border border-white/20 shadow-md flex-shrink-0"></div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1">
-                  <span class="text-[11px] font-bold theme-muted">黑棋 · 先手</span>
-                  <span id="youTagBlack" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 font-bold">你</span>
-                </div>
-                <p id="nameBlack" class="font-bold text-sm truncate mt-0.5">等待加入...</p>
-              </div>
+          <!-- AI 難度選擇（僅單人 AI 模式顯示） -->
+          <div id="aiControls" class="hidden pt-3 flex items-center justify-between">
+            <span class="text-xs font-bold opacity-80">AI 棋力難度：</span>
+            <div class="flex gap-1.5">
+              <button onclick="setAIDifficulty('easy')" id="aiDiffEasy" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-black/5">入門</button>
+              <button onclick="setAIDifficulty('medium')" id="aiDiffMedium" class="px-2.5 py-1 rounded-lg text-xs font-bold btn-primary">棋士</button>
+              <button onclick="setAIDifficulty('hard')" id="aiDiffHard" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-black/5">大師</button>
             </div>
           </div>
 
-          <!-- 白棋玩家 -->
-          <div id="cardWhite" class="theme-card rounded-2xl p-3.5 transition-all relative overflow-hidden">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-white to-zinc-200 border border-black/15 shadow-md flex-shrink-0"></div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1">
-                  <span class="text-[11px] font-bold theme-muted">白棋 · 後手</span>
-                  <span id="youTagWhite" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 font-bold">你</span>
-                </div>
-                <p id="nameWhite" class="font-bold text-sm truncate mt-0.5">等待加入...</p>
+          <!-- 雙方玩家資訊 -->
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div id="blackPlayerCard" class="p-3 rounded-xl border-2 border-amber-500 bg-black/5 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-xs font-black">
+                  <span class="w-3.5 h-3.5 rounded-full bg-slate-900 inline-block border border-white/40"></span>
+                  黑棋 (先手)
+                </span>
+                <span id="blackTurnDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 active-turn-dot"></span>
               </div>
+              <div id="blackPlayerName" class="font-bold text-sm mt-1 truncate">玩家 1</div>
+            </div>
+
+            <div id="whitePlayerCard" class="p-3 rounded-xl border-2 border-transparent bg-black/5 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-xs font-black">
+                  <span class="w-3.5 h-3.5 rounded-full bg-white inline-block border border-slate-400"></span>
+                  白棋 (後手)
+                </span>
+                <span id="whiteTurnDot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 active-turn-dot"></span>
+              </div>
+              <div id="whitePlayerName" class="font-bold text-sm mt-1 truncate">等待對手加入...</div>
+            </div>
+          </div>
+
+          <!-- 狀態提示條 -->
+          <div id="turnBanner" class="mt-3 py-2.5 px-3 rounded-xl bg-amber-500/15 text-center text-xs font-black text-amber-700">
+            輪到黑棋落子
+          </div>
+        </div>
+
+        <!-- 操作控制面板 -->
+        <div class="card-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold opacity-75">
+            <span>手數紀錄：第 <span id="moveCountLabel">0</span> 手</span>
+            <span id="myRoleBadge" class="px-2 py-0.5 rounded bg-black/10">你的身分：黑棋</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="requestUndo()" class="py-2.5 rounded-xl font-bold text-xs bg-black/5 hover:bg-black/10 transition flex items-center justify-center gap-1.5">
+              ↩️ 悔棋一步
+            </button>
+            <button onclick="requestRestart()" class="py-2.5 rounded-xl font-bold text-xs bg-black/5 hover:bg-black/10 transition flex items-center justify-center gap-1.5">
+              🔄 重新開局
+            </button>
+          </div>
+
+          <!-- 即時表情互動彈幕 -->
+          <div id="reactionBar" class="pt-2 border-t border-current/10">
+            <div class="text-[11px] font-bold opacity-65 mb-2">發送即時表情互動：</div>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button onclick="sendReaction('👏')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">👏</button>
+              <button onclick="sendReaction('🔥')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">🔥</button>
+              <button onclick="sendReaction('🤔')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">🤔</button>
+              <button onclick="sendReaction('😱')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">😱</button>
+              <button onclick="sendReaction('😂')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">😂</button>
+              <button onclick="sendReaction('🏳️')" class="py-1.5 rounded-xl bg-black/5 hover:bg-black/15 text-lg transition active:scale-90">🏳️</button>
             </div>
           </div>
         </div>
 
-        <!-- 悔棋請求通知框 (當對手請求悔棋時顯示) -->
-        <div id="undoRequestAlert" class="hidden rounded-2xl p-3.5 bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2">
-          <div class="text-xs sm:text-sm font-bold">
-            🙏 對手請求悔棋一步
-          </div>
-          <div class="flex gap-1.5">
-            <button id="btnAcceptUndo" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500">同意</button>
-            <button id="btnRejectUndo" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">拒絕</button>
-          </div>
-        </div>
-
-        <!-- 即時表情互動彈幕列 -->
-        <div id="reactionPanel" class="theme-card rounded-2xl p-3.5 shadow-sm">
-          <span class="text-[11px] font-bold uppercase tracking-wider theme-muted block mb-2">即時互動表情</span>
-          <div class="grid grid-cols-5 gap-1.5">
-            <button data-emoji="👏" data-label="好棋！" class="emoji-btn flex flex-col items-center justify-center py-2 rounded-xl bg-black/5 hover:bg-black/10 active:scale-90 transition">
-              <span class="text-lg">👏</span>
-              <span class="text-[10px] font-bold mt-0.5">好棋</span>
-            </button>
-            <button data-emoji="🤔" data-label="思考中..." class="emoji-btn flex flex-col items-center justify-center py-2 rounded-xl bg-black/5 hover:bg-black/10 active:scale-90 transition">
-              <span class="text-lg">🤔</span>
-              <span class="text-[10px] font-bold mt-0.5">思考</span>
-            </button>
-            <button data-emoji="😱" data-label="慘了！" class="emoji-btn flex flex-col items-center justify-center py-2 rounded-xl bg-black/5 hover:bg-black/10 active:scale-90 transition">
-              <span class="text-lg">😱</span>
-              <span class="text-[10px] font-bold mt-0.5">慘了</span>
-            </button>
-            <button data-emoji="🔥" data-label="殺氣騰騰" class="emoji-btn flex flex-col items-center justify-center py-2 rounded-xl bg-black/5 hover:bg-black/10 active:scale-90 transition">
-              <span class="text-lg">🔥</span>
-              <span class="text-[10px] font-bold mt-0.5">將軍</span>
-            </button>
-            <button data-emoji="😂" data-label="笑死" class="emoji-btn flex flex-col items-center justify-center py-2 rounded-xl bg-black/5 hover:bg-black/10 active:scale-90 transition">
-              <span class="text-lg">😂</span>
-              <span class="text-[10px] font-bold mt-0.5">笑死</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 對局操作按鈕 -->
-        <div class="theme-card rounded-2xl p-3.5 shadow-sm flex flex-col gap-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnUndo" class="py-2.5 px-3 rounded-xl bg-black/5 hover:bg-black/10 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
-              <span>↩️ 請求悔棋</span>
-            </button>
-            <button id="btnRematch" class="py-2.5 px-3 rounded-xl bg-amber-600/15 hover:bg-amber-600/25 text-amber-700 dark:text-amber-400 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-              <span>🔄 重新開局</span>
-            </button>
-          </div>
-          <button id="btnLeaveRoom" class="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-            <span>🚪 離開房間返回大廳</span>
-          </button>
-        </div>
-
-        <!-- 棋譜手數紀錄 (精簡可捲動列表) -->
-        <div class="theme-card rounded-2xl p-3.5 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider theme-muted">落子紀錄</span>
-            <span id="lastCoordText" class="text-xs font-mono font-bold text-amber-600">--</span>
-          </div>
-          <div id="moveLogList" class="h-20 overflow-y-auto text-xs font-mono space-y-1 pr-1 theme-muted">
-            <div class="text-center py-4 opacity-60">尚無落子紀錄</div>
-          </div>
-        </div>
-
-      </aside>
+      </div>
     </section>
   </main>
 
-  <!-- Firebase SDK 與完整遊戲邏輯 -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- GAS API 設定彈窗 -->
+  <div id="gasModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-black mb-1">⚙️ Google Apps Script 連線設定</h3>
+      <p class="text-xs text-slate-500 mb-4">已預設綁定你的專屬 GAS 雲端網址，如需更換其他試算表後端可在此修改。</p>
+      <label class="block text-xs font-bold text-slate-700 mb-1">GAS Web App URL (/exec)</label>
+      <input id="gasUrlInput" type="url" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="flex justify-end gap-2">
+        <button onclick="resetDefaultGasUrl()" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100">恢復預設網址</button>
+        <button onclick="closeGasModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300">取消</button>
+        <button onclick="saveGasUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700">儲存</button>
+      </div>
+    </div>
+  </div>
 
-    // ==================== 1. Firebase 初始化與狀態 ====================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gomoku-online-default';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let firebaseReady = false;
+  <!-- Toast 通知氣泡 -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    async function initFirebase() {
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          db = getFirestore(app);
-          auth = getAuth(app);
+  <script>
+    // ==========================================
+    // 1. 雲端後端設定（已直接內建你的 GAS_API_URL）
+    // ==========================================
+    const DEFAULT_GAS_API_URL = "https://script.google.com/macros/s/AKfycbxs-subozvf69CLfXsOLwE9OTl-lrC_89-uPRUJda_RxiELQWh_q3joYM1HmGonKwyn7w/exec";
+    let GAS_API_URL = localStorage.getItem("gomoku_gas_url") || DEFAULT_GAS_API_URL;
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-
-          currentUser = auth.currentUser;
-          firebaseReady = true;
-        }
-      } catch (err) {
-        console.warn("Firebase 初始化失敗或處於離線環境，將自動支援單機 AI 模式:", err);
-      }
+    // 產生或讀取本機玩家唯一識別碼
+    let myPlayerId = localStorage.getItem("gomoku_player_id");
+    if (!myPlayerId) {
+      myPlayerId = "p_" + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      localStorage.setItem("gomoku_player_id", myPlayerId);
     }
 
-    // ==================== 2. Web Audio API 合成音效引擎 ====================
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-      }
+    const savedName = localStorage.getItem("gomoku_player_name");
+    if (savedName) document.getElementById("playerNameInput").value = savedName;
 
-      init() {
-        if (!this.ctx) {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (AudioContext) this.ctx = new AudioContext();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-
-      // 清脆木質落子聲
-      playStone() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        // 瞬態敲擊聲
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(340, now);
-        osc.frequency.exponentialRampToValueAtTime(95, now + 0.065);
-
-        gain.gain.setValueAtTime(0.45, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
-      }
-
-      // 勝利和弦音效
-      playWin() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
-        notes.forEach((freq, idx) => {
-          const now = this.ctx.currentTime + idx * 0.09;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now);
-
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.46);
-        });
-      }
-
-      // 表情彈出氣泡音
-      playPop() {
-        if (this.muted) return;
-        this.init();
-        if (!this.ctx) return;
-
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(480, now);
-        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
-
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.1);
-      }
-    }
-
-    const sound = new SoundEngine();
-
-    // ==================== 3. 遊戲核心狀態與常數 ====================
+    // ==========================================
+    // 2. 遊戲核心狀態變數
+    // ==========================================
     const BOARD_SIZE = 15;
-    const EMPTY = 0;
-    const BLACK = 1;
-    const WHITE = 2;
-    const COL_LABELS = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O'];
-    const STAR_POINTS = [[3,3], [3,11], [7,7], [11,3], [11,11]];
+    let board = createEmptyBoard();
+    let moveHistory = []; // [{r, c, color}]
+    let currentTurn = 1;  // 1: 黑棋, 2: 白棋
+    let gameStatus = "idle"; // idle, waiting, playing, finished
+    let winnerColor = 0;
+    let winningLine = [];
 
-    const state = {
-      mode: 'online', // 'online' | 'ai'
-      theme: 'wood',
-      nickname: '',
-      roomId: null,
-      unsubRoom: null,
-      myRole: 0, // 1 = BLACK, 2 = WHITE, 0 = SPECTATOR
-      board: Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY)),
-      moves: [], // [{r, c, color}]
-      turn: BLACK,
-      winner: 0, // 0 = ongoing, 1 = BLACK, 2 = WHITE, 3 = DRAW
-      winLine: [], // [[r,c], ...]
-      players: {
-        black: null, // { uid, name }
-        white: null  // { uid, name }
-      },
-      spectators: [],
-      undoRequest: null, // { fromColor, moveCount }
-      lastReactionId: null,
-      aiDifficulty: 'medium',
-      aiThinking: false,
-      hoverPos: null,   // {r, c}
-      previewPos: null, // {r, c} 用於防誤觸二次確認
-      confirmMode: ('ontouchstart' in window) || window.innerWidth < 768
-    };
+    let gameMode = "online"; // "online" | "ai"
+    let myRole = "black";    // "black" | "white" | "spectator"
+    let currentRoomId = null;
+    let blackPlayer = null;
+    let whitePlayer = null;
 
-    // ==================== 4. DOM 元素快取 ====================
-    const els = {
-      lobbyView: document.getElementById('lobbyView'),
-      gameView: document.getElementById('gameView'),
-      inputNickname: document.getElementById('inputNickname'),
-      btnRandomNick: document.getElementById('btnRandomNick'),
-      btnCreateRoom: document.getElementById('btnCreateRoom'),
-      inputRoomCode: document.getElementById('inputRoomCode'),
-      btnJoinRoom: document.getElementById('btnJoinRoom'),
-      btnLobbyToAI: document.getElementById('btnLobbyToAI'),
-      btnModeOnline: document.getElementById('btnModeOnline'),
-      btnModeAI: document.getElementById('btnModeAI'),
-      btnToggleSound: document.getElementById('btnToggleSound'),
-      canvas: document.getElementById('gomokuCanvas'),
-      statusBanner: document.getElementById('statusBanner'),
-      statusIndicatorDot: document.getElementById('statusIndicatorDot'),
-      statusText: document.getElementById('statusText'),
-      moveCounterBadge: document.getElementById('moveCounterBadge'),
-      chkConfirmMode: document.getElementById('chkConfirmMode'),
-      btnConfirmMove: document.getElementById('btnConfirmMove'),
-      roomInfoCard: document.getElementById('roomInfoCard'),
-      aiInfoCard: document.getElementById('aiInfoCard'),
-      displayRoomCode: document.getElementById('displayRoomCode'),
-      roleBadge: document.getElementById('roleBadge'),
-      btnCopyRoom: document.getElementById('btnCopyRoom'),
-      spectatorBar: document.getElementById('spectatorBar'),
-      spectatorCount: document.getElementById('spectatorCount'),
-      cardBlack: document.getElementById('cardBlack'),
-      cardWhite: document.getElementById('cardWhite'),
-      nameBlack: document.getElementById('nameBlack'),
-      nameWhite: document.getElementById('nameWhite'),
-      youTagBlack: document.getElementById('youTagBlack'),
-      youTagWhite: document.getElementById('youTagWhite'),
-      undoRequestAlert: document.getElementById('undoRequestAlert'),
-      btnAcceptUndo: document.getElementById('btnAcceptUndo'),
-      btnRejectUndo: document.getElementById('btnRejectUndo'),
-      btnUndo: document.getElementById('btnUndo'),
-      btnRematch: document.getElementById('btnRematch'),
-      btnLeaveRoom: document.getElementById('btnLeaveRoom'),
-      moveLogList: document.getElementById('moveLogList'),
-      lastCoordText: document.getElementById('lastCoordText'),
-      winnerModal: document.getElementById('winnerModal'),
-      winnerIcon: document.getElementById('winnerIcon'),
-      winnerTitle: document.getElementById('winnerTitle'),
-      winnerSubtitle: document.getElementById('winnerSubtitle'),
-      btnRematchModal: document.getElementById('btnRematchModal'),
-      btnInspectBoard: document.getElementById('btnInspectBoard'),
-      reactionOverlay: document.getElementById('reactionOverlay'),
-      toastContainer: document.getElementById('toastContainer')
-    };
+    let aiDifficulty = "medium";
+    let aiTimer = null;
+    let pollTimer = null;
+    let lastUpdatedAt = 0;
+    let lastReactionTs = 0;
+    let isSyncing = false;
 
-    // ==================== 5. 工具函式 (Toast、暱稱、房號) ====================
-    function showToast(msg, type = 'info') {
-      const toast = document.createElement('div');
-      const bgClass = type === 'error' ? 'bg-rose-600 text-white' :
-                      type === 'success' ? 'bg-emerald-600 text-white' :
-                      'bg-zinc-900/90 text-white';
-      toast.className = `${bgClass} px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md transition-all duration-300 transform translate-y-0 opacity-100`;
-      toast.textContent = msg;
-      els.toastContainer.appendChild(toast);
+    let currentTheme = "wood";
+    let soundEnabled = true;
+    let confirmMoveMode = false;
+    let previewCoord = null; // {r, c}
+    let hoverCoord = null;   // {r, c}
 
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-10px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 2400);
+    const canvas = document.getElementById("gomokuCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function createEmptyBoard() {
+      return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
     }
 
-    const ADJECTIVES = ['冷靜的', '神機妙算', '星辰', '隱世', '無雙', '疾風', '雲端', '微笑'];
-    const NOUNS = ['棋士', '國手', '浪人', '狐狸', '書生', '大師', '旅人', '貓頭鷹'];
-
-    function generateNickname() {
-      const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-      const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-      return `${adj}${noun}`;
+    // ==========================================
+    // 3. GAS API 通訊封裝
+    // ==========================================
+    async function callGasApi(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow"
+      });
+      if (!res.ok) throw new Error("網路連線異常 (" + res.status + ")");
+      return await res.json();
     }
 
+    function setConnectionStatus(ok, text) {
+      const dot = document.getElementById("connStatusDot");
+      const label = document.getElementById("connStatusText");
+      dot.className = "w-2 h-2 rounded-full " + (ok ? "bg-emerald-500" : "bg-amber-500 animate-pulse");
+      label.textContent = text;
+    }
+
+    // ==========================================
+    // 4. 線上房間建立、加入與輪詢同步
+    // ==========================================
     function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 4; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
-    function getNickname() {
-      const val = els.inputNickname.value.trim();
-      if (val) return val;
-      const generated = generateNickname();
-      els.inputNickname.value = generated;
-      return generated;
+    function getPlayerName() {
+      const input = document.getElementById("playerNameInput").value.trim();
+      const name = input || ("棋友" + Math.floor(100 + Math.random() * 900));
+      localStorage.setItem("gomoku_player_name", name);
+      return name;
     }
 
-    // ==================== 6. 棋盤繪製引擎 (高解析度 Canvas) ====================
-    const ctx = els.canvas.getContext('2d');
-    let cellSize = 0;
-    let boardPadding = 0;
+    async function createOnlineRoom() {
+      const btn = document.getElementById("createRoomBtn");
+      btn.disabled = true;
+      btn.innerHTML = "<span>⏳ 正在建立雲端房間...</span>";
 
-    function resizeCanvas() {
-      const rect = els.canvas.parentElement.getBoundingClientRect();
-      const size = Math.floor(rect.width - (window.innerWidth < 640 ? 16 : 28));
-      const dpr = window.devicePixelRatio || 1;
+      try {
+        const playerName = getPlayerName();
+        const roomId = generateRoomCode();
+        const initialState = {
+          roomId,
+          board: createEmptyBoard(),
+          moveHistory: [],
+          currentTurn: 1,
+          status: "waiting",
+          winner: 0,
+          winningLine: [],
+          blackPlayer: { id: myPlayerId, name: playerName },
+          whitePlayer: null
+        };
 
-      els.canvas.width = size * dpr;
-      els.canvas.height = size * dpr;
-      els.canvas.style.width = `${size}px`;
-      els.canvas.style.height = `${size}px`;
+        const res = await callGasApi({ action: "create", roomId, state: initialState });
+        if (!res.ok) throw new Error(res.error || "建立房間失敗");
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      boardPadding = size * 0.068;
-      cellSize = (size - boardPadding * 2) / (BOARD_SIZE - 1);
+        currentRoomId = roomId;
+        myRole = "black";
+        applyRemoteState(res.state);
+        enterGameView("online");
+        startPolling();
+        showToast("✅ 房間建立成功！房號：" + roomId);
+      } catch (err) {
+        showToast("❌ " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>✨ 建立新對戰房間</span>";
+      }
+    }
+
+    async function joinOnlineRoom() {
+      const code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+      if (code.length < 4) {
+        showToast("請輸入 4 碼房間代碼");
+        return;
+      }
+
+      const btn = document.getElementById("joinRoomBtn");
+      btn.disabled = true;
+      btn.textContent = "連線中";
+
+      try {
+        const playerName = getPlayerName();
+        const res = await callGasApi({
+          action: "join",
+          roomId: code,
+          playerId: myPlayerId,
+          playerName
+        });
+
+        if (!res.ok) throw new Error(res.error || "加入房間失敗");
+
+        currentRoomId = code;
+        myRole = res.role; // "black", "white", or "spectator"
+        applyRemoteState(res.state);
+        enterGameView("online");
+        startPolling();
+
+        const roleText = myRole === "white" ? "白棋對戰席" : (myRole === "black" ? "黑棋席位" : "👁️ 觀戰席");
+        showToast("已進入房間 " + code + "（" + roleText + "）");
+      } catch (err) {
+        showToast("❌ " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "加入";
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(async () => {
+        if (gameMode !== "online" || !currentRoomId || isSyncing) return;
+        try {
+          const res = await callGasApi({ action: "get", roomId: currentRoomId });
+          if (res.ok && res.state) {
+            setConnectionStatus(true, "GAS 雲端同步中");
+            if (res.state.updatedAt !== lastUpdatedAt) {
+              applyRemoteState(res.state);
+            }
+          }
+        } catch (e) {
+          setConnectionStatus(false, "重新連線中...");
+        }
+      }, 1600);
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function applyRemoteState(state) {
+      const prevMoveCount = moveHistory.length;
+      lastUpdatedAt = state.updatedAt || Date.now();
+      board = state.board || createEmptyBoard();
+      moveHistory = state.moveHistory || [];
+      currentTurn = state.currentTurn || 1;
+      gameStatus = state.status || "waiting";
+      winnerColor = state.winner || 0;
+      winningLine = state.winningLine || [];
+      blackPlayer = state.blackPlayer;
+      whitePlayer = state.whitePlayer;
+
+      if (moveHistory.length > prevMoveCount) {
+        playStoneSound();
+      }
+
+      if (state.lastReaction && state.lastReaction.ts > lastReactionTs) {
+        lastReactionTs = state.lastReaction.ts;
+        spawnReactionBubble(state.lastReaction.emoji, state.lastReaction.sender);
+      }
+
+      updateGameUI();
       drawBoard();
     }
 
-    function getThemeColors() {
-      if (state.theme === 'neon') {
-        return {
-          grid: 'rgba(56, 189, 248, 0.35)',
-          star: '#38bdf8',
-          coord: '#64748b',
-          winLine: '#facc15'
+    async function pushBoardStateToCloud() {
+      if (gameMode !== "online" || !currentRoomId) return;
+      isSyncing = true;
+      setConnectionStatus(false, "同步棋步中...");
+      try {
+        const newState = {
+          roomId: currentRoomId,
+          board,
+          moveHistory,
+          currentTurn,
+          status: gameStatus,
+          winner: winnerColor,
+          winningLine,
+          blackPlayer,
+          whitePlayer
         };
+        const res = await callGasApi({ action: "update", roomId: currentRoomId, state: newState });
+        if (res.ok && res.state) {
+          lastUpdatedAt = res.state.updatedAt;
+          setConnectionStatus(true, "GAS 雲端已同步");
+        }
+      } catch (e) {
+        showToast("⚠️ 棋步同步延遲，正在重試");
+      } finally {
+        isSyncing = false;
       }
-      if (state.theme === 'paper') {
-        return {
-          grid: 'rgba(39, 39, 42, 0.55)',
-          star: '#27272a',
-          coord: '#71717a',
-          winLine: '#ef4444'
-        };
-      }
-      return {
-        grid: 'rgba(58, 35, 14, 0.78)',
-        star: '#3a230e',
-        coord: '#5c3a18',
-        winLine: '#ef4444'
-      };
     }
 
-    function drawBoard() {
-      const dpr = window.devicePixelRatio || 1;
-      const width = els.canvas.width / dpr;
-      const height = els.canvas.height / dpr;
-      if (width <= 0) return;
+    // ==========================================
+    // 5. 模式切換與畫面控制
+    // ==========================================
+    function switchMode(mode) {
+      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      stopPolling();
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      hideWinnerOverlay();
 
-      ctx.clearRect(0, 0, width, height);
-      const colors = getThemeColors();
+      gameMode = mode;
+      const tabOnline = document.getElementById("tabOnline");
+      const tabAI = document.getElementById("tabAI");
 
-      // 1. 繪製格線
-      ctx.strokeStyle = colors.grid;
-      ctx.lineWidth = 1;
-
-      for (let i = 0; i < BOARD_SIZE; i++) {
-        const pos = boardPadding + i * cellSize;
-        // 橫線
-        ctx.beginPath();
-        ctx.moveTo(boardPadding, pos);
-        ctx.lineTo(boardPadding + (BOARD_SIZE - 1) * cellSize, pos);
-        ctx.stroke();
-
-        // 直線
-        ctx.beginPath();
-        ctx.moveTo(pos, boardPadding);
-        ctx.lineTo(pos, boardPadding + (BOARD_SIZE - 1) * cellSize);
-        ctx.stroke();
+      if (mode === "ai") {
+        tabAI.className = "px-3 py-1.5 rounded-lg transition btn-primary";
+        tabOnline.className = "px-3 py-1.5 rounded-lg transition opacity-75 hover:opacity-100";
+        startAIMode();
+      } else {
+        tabOnline.className = "px-3 py-1.5 rounded-lg transition btn-primary";
+        tabAI.className = "px-3 py-1.5 rounded-lg transition opacity-75 hover:opacity-100";
+        document.getElementById("gameView").classList.add("hidden");
+        document.getElementById("lobbyView").classList.remove("hidden");
       }
+    }
 
-      // 外框加粗
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(
-        boardPadding,
-        boardPadding,
-        (BOARD_SIZE - 1) * cellSize,
-        (BOARD_SIZE - 1) * cellSize
-      );
+    function startAIMode() {
+      board = createEmptyBoard();
+      moveHistory = [];
+      currentTurn = 1;
+      gameStatus = "playing";
+      winnerColor = 0;
+      winningLine = [];
+      myRole = "black";
+      blackPlayer = { id: myPlayerId, name: getPlayerName() };
+      whitePlayer = { id: "ai", name: getAIName() };
 
-      // 2. 繪製座標標籤 (A-O, 1-15)
-      ctx.fillStyle = colors.coord;
-      ctx.font = `600 ${Math.max(9, Math.floor(cellSize * 0.28))}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      for (let i = 0; i < BOARD_SIZE; i++) {
-        const pos = boardPadding + i * cellSize;
-        // 上方英文字母
-        ctx.fillText(COL_LABELS[i], pos, boardPadding * 0.42);
-        // 左側數字
-        ctx.fillText(String(BOARD_SIZE - i), boardPadding * 0.42, pos);
-      }
-
-      // 3. 繪製天元與星位
-      ctx.fillStyle = colors.star;
-      STAR_POINTS.forEach(([r, c]) => {
-        const x = boardPadding + c * cellSize;
-        const y = boardPadding + r * cellSize;
-        ctx.beginPath();
-        ctx.arc(x, y, Math.max(2.6, cellSize * 0.1), 0, Math.PI * 2);
-        ctx.fill();
+      enterGameView("ai");
+      updateGameUI();
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        drawBoard();
       });
+    }
 
-      // 4. 繪製所有已落棋子
-      const stoneRadius = cellSize * 0.44;
-      for (let r = 0; r < BOARD_SIZE; r++) {
-        for (let c = 0; c < BOARD_SIZE; c++) {
-          const piece = state.board[r][c];
-          if (piece !== EMPTY) {
-            drawStone(r, c, piece, stoneRadius, false);
-          }
-        }
-      }
+    function enterGameView(mode) {
+      document.getElementById("lobbyView").classList.add("hidden");
+      document.getElementById("gameView").classList.remove("hidden");
 
-      // 5. 標記最後一手落子
-      if (state.moves.length > 0) {
-        const last = state.moves[state.moves.length - 1];
-        const lx = boardPadding + last.c * cellSize;
-        const ly = boardPadding + last.r * cellSize;
+      const isAI = mode === "ai";
+      document.getElementById("modeBadge").textContent = isAI ? "🤖 單人 AI 練習" : "🌐 GAS 雲端連線";
+      document.getElementById("roomHeaderInfo").style.display = isAI ? "none" : "flex";
+      document.getElementById("aiControls").classList.toggle("hidden", !isAI);
+      document.getElementById("reactionBar").classList.toggle("hidden", isAI);
 
-        ctx.save();
-        ctx.strokeStyle = last.color === BLACK ? '#10b981' : '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(lx, ly, stoneRadius * 0.36, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        drawBoard();
+      });
+    }
 
-      // 6. 繪製勝利五連珠高亮連線
-      if (state.winLine && state.winLine.length >= 5) {
-        const first = state.winLine[0];
-        const last = state.winLine[state.winLine.length - 1];
-        const x1 = boardPadding + first[1] * cellSize;
-        const y1 = boardPadding + first[0] * cellSize;
-        const x2 = boardPadding + last[1] * cellSize;
-        const y2 = boardPadding + last[0] * cellSize;
+    function leaveGame() {
+      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      stopPolling();
+      currentRoomId = null;
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      hideWinnerOverlay();
 
-        ctx.save();
-        ctx.strokeStyle = colors.winLine;
-        ctx.lineWidth = Math.max(4, cellSize * 0.16);
-        ctx.lineCap = 'round';
-        ctx.shadowColor = colors.winLine;
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 7. 繪製防誤觸預覽落子 (Preview Reticle) 或滑鼠懸停預覽
-      const targetPreview = state.previewPos || (!state.confirmMode ? state.hoverPos : null);
-      if (targetPreview && canIPlaceStone() && state.board[targetPreview.r][targetPreview.c] === EMPTY) {
-        const { r, c } = targetPreview;
-        drawStone(r, c, state.turn, stoneRadius, true);
-
-        // 若是防誤觸鎖定預覽，畫出準星框線
-        if (state.previewPos) {
-          const px = boardPadding + c * cellSize;
-          const py = boardPadding + r * cellSize;
-          ctx.save();
-          ctx.strokeStyle = '#10b981';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.arc(px, py, stoneRadius * 1.15, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
+      if (gameMode === "ai") {
+        switchMode("online");
+      } else {
+        document.getElementById("gameView").classList.add("hidden");
+        document.getElementById("lobbyView").classList.remove("hidden");
       }
     }
 
-    function drawStone(r, c, color, radius, isGhost) {
-      const x = boardPadding + c * cellSize;
-      const y = boardPadding + r * cellSize;
-
-      ctx.save();
-      if (isGhost) {
-        ctx.globalAlpha = 0.48;
-      } else {
-        // 棋子陰影
-        ctx.shadowColor = state.theme === 'neon'
-          ? (color === BLACK ? 'rgba(6, 182, 212, 0.65)' : 'rgba(236, 72, 153, 0.65)')
-          : 'rgba(0, 0, 0, 0.38)';
-        ctx.shadowBlur = state.theme === 'neon' ? 12 : 6;
-        ctx.shadowOffsetX = state.theme === 'neon' ? 0 : 2;
-        ctx.shadowOffsetY = state.theme === 'neon' ? 0 : 3;
-      }
-
-      const grad = ctx.createRadialGradient(
-        x - radius * 0.3,
-        y - radius * 0.3,
-        radius * 0.08,
-        x,
-        y,
-        radius
-      );
-
-      if (state.theme === 'neon') {
-        if (color === BLACK) {
-          grad.addColorStop(0, '#67e8f9');
-          grad.addColorStop(0.55, '#0891b2');
-          grad.addColorStop(1, '#164e63');
-        } else {
-          grad.addColorStop(0, '#fbcfe8');
-          grad.addColorStop(0.55, '#db2777');
-          grad.addColorStop(1, '#831843');
-        }
-      } else {
-        if (color === BLACK) {
-          grad.addColorStop(0, '#52525b');
-          grad.addColorStop(0.45, '#18181b');
-          grad.addColorStop(1, '#09090b');
-        } else {
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(0.7, '#f4f4f5');
-          grad.addColorStop(1, '#d4d4d8');
-        }
-      }
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 宣紙主題白棋加細邊框增加對比度
-      if (state.theme === 'paper' && color === WHITE) {
-        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-
-      ctx.restore();
+    // ==========================================
+    // 6. 落子邏輯、勝負判定、悔棋與重開
+    // ==========================================
+    function canIMove() {
+      if (gameStatus !== "playing") return false;
+      if (gameMode === "ai") return currentTurn === 1;
+      if (myRole === "black" && currentTurn === 1) return true;
+      if (myRole === "white" && currentTurn === 2) return true;
+      return false;
     }
 
-    // ==================== 7. 勝負判定演算法 ====================
-    function checkWin(board, r, c, color) {
-      const dirs = [
-        [0, 1],  // 水平
-        [1, 0],  // 垂直
-        [1, 1],  // 主對角線
-        [1, -1]  // 副對角線
-      ];
+    function handleBoardClick(r, c) {
+      if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return;
+      if (board[r][c] !== 0) return;
 
+      if (gameStatus === "waiting") {
+        showToast("⏳ 請等待對手加入房間後再開始下棋");
+        return;
+      }
+      if (!canIMove()) {
+        showToast(myRole === "spectator" ? "👁️ 你目前正在觀戰席" : "⏳ 還沒輪到你的回合喔！");
+        return;
+      }
+
+      if (confirmMoveMode) {
+        if (previewCoord && previewCoord.r === r && previewCoord.c === c) {
+          confirmPreviewMove();
+        } else {
+          previewCoord = { r, c };
+          document.getElementById("confirmMoveBar").classList.remove("hidden");
+          drawBoard();
+        }
+      } else {
+        executeMove(r, c);
+      }
+    }
+
+    function confirmPreviewMove() {
+      if (!previewCoord) return;
+      const { r, c } = previewCoord;
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      executeMove(r, c);
+    }
+
+    function cancelPreviewMove() {
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      drawBoard();
+    }
+
+    async function executeMove(r, c) {
+      if (board[r][c] !== 0 || gameStatus !== "playing") return;
+
+      const color = currentTurn;
+      board[r][c] = color;
+      moveHistory.push({ r, c, color });
+      playStoneSound();
+
+      const winLine = checkWin(r, c, color);
+      if (winLine) {
+        gameStatus = "finished";
+        winnerColor = color;
+        winningLine = winLine;
+      } else if (moveHistory.length >= BOARD_SIZE * BOARD_SIZE) {
+        gameStatus = "finished";
+        winnerColor = 3; // 平手
+      } else {
+        currentTurn = color === 1 ? 2 : 1;
+      }
+
+      updateGameUI();
+      drawBoard();
+
+      if (gameMode === "online") {
+        await pushBoardStateToCloud();
+      } else if (gameMode === "ai" && gameStatus === "playing" && currentTurn === 2) {
+        aiTimer = setTimeout(makeAIMove, 360);
+      }
+    }
+
+    function checkWin(r, c, color) {
+      const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
       for (const [dr, dc] of dirs) {
-        const line = [[r, c]];
-
-        // 正向延伸
-        let nr = r + dr, nc = c + dc;
-        while (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
-          line.push([nr, nc]);
-          nr += dr;
-          nc += dc;
+        const line = [{ r, c }];
+        for (let step = 1; step < 5; step++) {
+          const nr = r + dr * step, nc = c + dc * step;
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
+            line.push({ r: nr, c: nc });
+          } else break;
         }
-
-        // 反向延伸
-        nr = r - dr;
-        nc = c - dc;
-        while (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
-          line.unshift([nr, nc]);
-          nr -= dr;
-          nc -= dc;
+        for (let step = 1; step < 5; step++) {
+          const nr = r - dr * step, nc = c - dc * step;
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
+            line.unshift({ r: nr, c: nc });
+          } else break;
         }
-
-        if (line.length >= 5) {
-          return line;
-        }
+        if (line.length >= 5) return line;
       }
       return null;
     }
 
-    // ==================== 8. 智慧啟發式 AI 演算法 (單人練習模式) ====================
-    function getAIMove() {
-      // 第一手若棋盤全空，下天元
-      if (state.moves.length === 0) return { r: 7, c: 7 };
+    async function requestUndo() {
+      if (myRole === "spectator") {
+        showToast("👁️ 觀戰者無法操作悔棋");
+        return;
+      }
+      if (moveHistory.length === 0 || gameStatus === "finished") {
+        showToast("目前無法悔棋");
+        return;
+      }
+
+      if (gameMode === "ai") {
+        if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+        const steps = currentTurn === 1 && moveHistory.length >= 2 ? 2 : 1;
+        for (let i = 0; i < steps; i++) {
+          const last = moveHistory.pop();
+          if (last) board[last.r][last.c] = 0;
+        }
+        currentTurn = 1;
+        updateGameUI();
+        drawBoard();
+        showToast("↩️ 已退回上一步");
+      } else {
+        const last = moveHistory.pop();
+        if (last) {
+          board[last.r][last.c] = 0;
+          currentTurn = last.color;
+          updateGameUI();
+          drawBoard();
+          await pushBoardStateToCloud();
+          showToast("↩️ 已悔棋一步");
+        }
+      }
+    }
+
+    async function requestRestart() {
+      if (myRole === "spectator") {
+        showToast("👁️ 觀戰者無法重新開局");
+        return;
+      }
+      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      board = createEmptyBoard();
+      moveHistory = [];
+      currentTurn = 1;
+      winnerColor = 0;
+      winningLine = [];
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      hideWinnerOverlay();
+
+      if (gameMode === "ai") {
+        gameStatus = "playing";
+        updateGameUI();
+        drawBoard();
+      } else {
+        gameStatus = whitePlayer ? "playing" : "waiting";
+        updateGameUI();
+        drawBoard();
+        await pushBoardStateToCloud();
+      }
+      showToast("🔄 已開啟新的一局！");
+    }
+
+    // ==========================================
+    // 7. 單人智慧 AI 演算法（進攻＋防守權重評估）
+    // ==========================================
+    function getAIName() {
+      return aiDifficulty === "easy" ? "AI 書僮 (入門)" : aiDifficulty === "hard" ? "AI 國手 (大師)" : "AI 棋士 (中階)";
+    }
+
+    function setAIDifficulty(diff) {
+      aiDifficulty = diff;
+      ["easy", "medium", "hard"].forEach(d => {
+        const el = document.getElementById("aiDiff" + d.charAt(0).toUpperCase() + d.slice(1));
+        el.className = d === diff ? "px-2.5 py-1 rounded-lg text-xs font-bold btn-primary" : "px-2.5 py-1 rounded-lg text-xs font-bold bg-black/5";
+      });
+      whitePlayer = { id: "ai", name: getAIName() };
+      updateGameUI();
+    }
+
+    function makeAIMove() {
+      if (gameMode !== "ai" || gameStatus !== "playing" || currentTurn !== 2) return;
+
+      if (moveHistory.length === 0) {
+        executeMove(7, 7);
+        return;
+      }
 
       let bestScore = -Infinity;
       let candidates = [];
 
-      const diffMultiplier = state.aiDifficulty === 'easy' ? 0.55 :
-                             state.aiDifficulty === 'hard' ? 1.25 : 1.0;
-
       for (let r = 0; r < BOARD_SIZE; r++) {
         for (let c = 0; c < BOARD_SIZE; c++) {
-          if (state.board[r][c] !== EMPTY) continue;
-          if (!hasNeighbor(r, c, 2)) continue; // 只評估周圍 2 格內有棋子的候選點
+          if (board[r][c] !== 0) continue;
+          if (!hasNeighbor(r, c, 2)) continue;
 
-          const attackScore = evaluatePoint(r, c, WHITE);
-          const defendScore = evaluatePoint(r, c, BLACK);
-
-          // 必勝或必防優先級加權
-          let total = attackScore * 1.08 + defendScore * diffMultiplier;
-          if (attackScore >= 100000) total += 500000;
-          if (defendScore >= 100000) total += 250000;
-
-          if (state.aiDifficulty === 'easy') {
-            total += (Math.random() - 0.5) * 450;
-          } else {
-            total += Math.random() * 12; // 微小隨機打破平手
-          }
+          const attackScore = evaluatePoint(r, c, 2);
+          const defendScore = evaluatePoint(r, c, 1);
+          const defenseWeight = aiDifficulty === "easy" ? 0.75 : aiDifficulty === "hard" ? 1.15 : 0.98;
+          const noise = aiDifficulty === "easy" ? Math.random() * 450 : Math.random() * 25;
+          const total = attackScore + defendScore * defenseWeight + noise;
 
           if (total > bestScore) {
             bestScore = total;
             candidates = [{ r, c }];
-          } else if (Math.abs(total - bestScore) < 1) {
+          } else if (Math.abs(total - bestScore) < 10) {
             candidates.push({ r, c });
           }
         }
       }
 
-      return candidates[Math.floor(Math.random() * candidates.length)] || { r: 7, c: 7 };
+      const chosen = candidates.length > 0
+        ? candidates[Math.floor(Math.random() * candidates.length)]
+        : { r: 7, c: 7 };
+
+      executeMove(chosen.r, chosen.c);
     }
 
     function hasNeighbor(r, c, dist) {
@@ -1027,762 +864,407 @@
         for (let dc = -dist; dc <= dist; dc++) {
           if (dr === 0 && dc === 0) continue;
           const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
-            if (state.board[nr][nc] !== EMPTY) return true;
-          }
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] !== 0) return true;
         }
       }
       return false;
     }
 
     function evaluatePoint(r, c, color) {
-      const dirs = [[0,1], [1,0], [1,1], [1,-1]];
       let score = 0;
-
+      const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
       for (const [dr, dc] of dirs) {
         let count = 1;
         let openEnds = 0;
 
-        // 正方向
-        let nr = r + dr, nc = c + dc;
-        while (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && state.board[nr][nc] === color) {
-          count++;
-          nr += dr;
-          nc += dc;
-        }
-        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && state.board[nr][nc] === EMPTY) {
-          openEnds++;
+        let step = 1;
+        while (true) {
+          const nr = r + dr * step, nc = c + dc * step;
+          if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) break;
+          if (board[nr][nc] === color) { count++; step++; }
+          else { if (board[nr][nc] === 0) openEnds++; break; }
         }
 
-        // 負方向
-        nr = r - dr;
-        nc = c - dc;
-        while (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && state.board[nr][nc] === color) {
-          count++;
-          nr -= dr;
-          nc -= dc;
-        }
-        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && state.board[nr][nc] === EMPTY) {
-          openEnds++;
+        step = 1;
+        while (true) {
+          const nr = r - dr * step, nc = c - dc * step;
+          if (nr < 0 || nr >= BOARD_SIZE || nc < 0 || nc >= BOARD_SIZE) break;
+          if (board[nr][nc] === color) { count++; step++; }
+          else { if (board[nr][nc] === 0) openEnds++; break; }
         }
 
-        // 棋型評分表
         if (count >= 5) score += 100000;
-        else if (count === 4 && openEnds === 2) score += 15000; // 活四
-        else if (count === 4 && openEnds === 1) score += 2500;  // 衝四
-        else if (count === 3 && openEnds === 2) score += 2200;  // 活三
-        else if (count === 3 && openEnds === 1) score += 300;   // 眠三
-        else if (count === 2 && openEnds === 2) score += 200;   // 活二
-        else if (count === 2 && openEnds === 1) score += 40;
+        else if (count === 4 && openEnds === 2) score += 15000;
+        else if (count === 4 && openEnds === 1) score += 3500;
+        else if (count === 3 && openEnds === 2) score += 3000;
+        else if (count === 3 && openEnds === 1) score += 500;
+        else if (count === 2 && openEnds === 2) score += 400;
+        else if (count === 2 && openEnds === 1) score += 80;
       }
-
-      // 越靠近天元略微加分
-      const centerDist = Math.abs(r - 7) + Math.abs(c - 7);
-      score += (14 - centerDist) * 2;
       return score;
     }
 
-    // ==================== 9. 落子權限與對局流程控制 ====================
-    function canIPlaceStone() {
-      if (state.winner !== 0) return false;
-      if (state.mode === 'ai') {
-        return state.turn === BLACK && !state.aiThinking;
-      }
-      // 線上連線模式：必須等雙方都就位，且輪到自己
-      if (!state.players.black || !state.players.white) return false;
-      return state.myRole === state.turn;
-    }
-
-    async function handlePlaceStone(r, c) {
-      if (!canIPlaceStone()) return;
-      if (state.board[r][c] !== EMPTY) return;
-
-      state.previewPos = null;
-      els.btnConfirmMove.classList.add('hidden');
-
-      const color = state.turn;
-      const newMoves = [...state.moves, { r, c, color }];
-      const tempBoard = state.board.map(row => [...row]);
-      tempBoard[r][c] = color;
-
-      const winLine = checkWin(tempBoard, r, c, color);
-      const isDraw = !winLine && newMoves.length >= BOARD_SIZE * BOARD_SIZE;
-      const nextWinner = winLine ? color : (isDraw ? 3 : 0);
-      const nextTurn = color === BLACK ? WHITE : BLACK;
-
-      if (state.mode === 'ai') {
-        state.board = tempBoard;
-        state.moves = newMoves;
-        state.winner = nextWinner;
-        state.winLine = winLine || [];
-        state.turn = nextTurn;
-
-        sound.playStone();
-        if (nextWinner !== 0) sound.playWin();
-        updateGameUI();
-
-        // 觸發 AI 回應
-        if (state.winner === 0 && state.turn === WHITE) {
-          state.aiThinking = true;
-          updateGameUI();
-          setTimeout(() => {
-            const aiMove = getAIMove();
-            const aiMoves = [...state.moves, { r: aiMove.r, c: aiMove.c, color: WHITE }];
-            state.board[aiMove.r][aiMove.c] = WHITE;
-            state.moves = aiMoves;
-            const aiWin = checkWin(state.board, aiMove.r, aiMove.c, WHITE);
-            state.winner = aiWin ? WHITE : (aiMoves.length >= BOARD_SIZE * BOARD_SIZE ? 3 : 0);
-            state.winLine = aiWin || [];
-            state.turn = BLACK;
-            state.aiThinking = false;
-
-            sound.playStone();
-            if (state.winner !== 0) sound.playWin();
-            updateGameUI();
-          }, 380);
-        }
-      } else {
-        // 線上 Firestore 同步寫入
-        if (!firebaseReady || !currentUser || !state.roomId) return;
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', state.roomId);
-        try {
-          await updateDoc(roomRef, {
-            moves: newMoves,
-            turn: nextTurn,
-            winner: nextWinner,
-            winLine: winLine ? JSON.stringify(winLine) : '[]',
-            undoRequest: null,
-            updatedAt: Date.now()
-          });
-        } catch (err) {
-          console.error("落子同步失敗:", err);
-          showToast("網路連線異常，落子失敗", "error");
-        }
-      }
-    }
-
-    // ==================== 10. Firestore 線上房間管理 ====================
-    async function createOnlineRoom() {
-      if (!firebaseReady || !currentUser) {
-        showToast("雲端連線尚未就緒，請稍候再試", "error");
-        return;
-      }
-
-      const nickname = getNickname();
-      state.nickname = nickname;
-      const code = generateRoomCode();
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', code);
-
-      try {
-        const roomData = {
-          roomId: code,
-          blackPlayer: { uid: currentUser.uid, name: nickname },
-          whitePlayer: null,
-          spectators: [],
-          moves: [],
-          turn: BLACK,
-          winner: 0,
-          winLine: '[]',
-          undoRequest: null,
-          lastReaction: null,
-          createdAt: Date.now()
-        };
-
-        await setDoc(roomRef, roomData);
-        enterOnlineRoom(code);
-        showToast(`已建立房間 ${code}，快分享給好友吧！`, "success");
-      } catch (err) {
-        console.error("建立房間失敗:", err);
-        showToast("建立房間失敗，請檢查網路狀態", "error");
-      }
-    }
-
-    async function joinOnlineRoom(rawCode) {
-      const code = rawCode.trim().toUpperCase();
-      if (!code || code.length < 4) {
-        showToast("請輸入有效的 4~6 碼房間代碼", "error");
-        return;
-      }
-      if (!firebaseReady || !currentUser) {
-        showToast("雲端連線尚未就緒，請稍候再試", "error");
-        return;
-      }
-
-      const nickname = getNickname();
-      state.nickname = nickname;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', code);
-
-      try {
-        const snap = await getDoc(roomRef);
-        if (!snap.exists()) {
-          showToast(`找不到房間「${code}」，請確認代碼是否正確`, "error");
-          return;
-        }
-
-        const data = snap.data();
-        const uid = currentUser.uid;
-
-        // 分配角色：若已是房內玩家則恢復身分；否則補白棋空位；滿員則進觀戰席
-        if (data.blackPlayer?.uid === uid) {
-          await updateDoc(roomRef, { 'blackPlayer.name': nickname });
-        } else if (!data.whitePlayer || data.whitePlayer?.uid === uid) {
-          await updateDoc(roomRef, {
-            whitePlayer: { uid, name: nickname }
-          });
-        } else {
-          const specs = Array.isArray(data.spectators) ? data.spectators : [];
-          if (!specs.some(s => s.uid === uid)) {
-            specs.push({ uid, name: nickname });
-            await updateDoc(roomRef, { spectators: specs });
-          }
-        }
-
-        enterOnlineRoom(code);
-      } catch (err) {
-        console.error("加入房間失敗:", err);
-        showToast("加入房間時發生錯誤", "error");
-      }
-    }
-
-    function enterOnlineRoom(code) {
-      if (state.unsubRoom) {
-        state.unsubRoom();
-        state.unsubRoom = null;
-      }
-
-      state.mode = 'online';
-      state.roomId = code;
-      state.previewPos = null;
-      els.displayRoomCode.textContent = code;
-      els.winnerModal.classList.add('hidden');
-
-      switchToGameView();
-
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', code);
-      state.unsubRoom = onSnapshot(roomRef, (docSnap) => {
-        if (!docSnap.exists()) {
-          showToast("房間已關閉", "error");
-          leaveRoom();
-          return;
-        }
-
-        const data = docSnap.data();
-        const prevMoveCount = state.moves.length;
-        const prevWinner = state.winner;
-
-        state.players.black = data.blackPlayer || null;
-        state.players.white = data.whitePlayer || null;
-        state.spectators = data.spectators || [];
-        state.moves = data.moves || [];
-        state.turn = data.turn || BLACK;
-        state.winner = data.winner || 0;
-        state.undoRequest = data.undoRequest || null;
-
-        try {
-          state.winLine = data.winLine ? JSON.parse(data.winLine) : [];
-        } catch {
-          state.winLine = [];
-        }
-
-        // 判斷目前我的角色
-        const uid = currentUser?.uid;
-        if (state.players.black?.uid === uid) state.myRole = BLACK;
-        else if (state.players.white?.uid === uid) state.myRole = WHITE;
-        else state.myRole = 0;
-
-        // 重建 15x15 棋盤陣列
-        const freshBoard = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
-        state.moves.forEach(m => {
-          if (m.r >= 0 && m.r < BOARD_SIZE && m.c >= 0 && m.c < BOARD_SIZE) {
-            freshBoard[m.r][m.c] = m.color;
-          }
-        });
-        state.board = freshBoard;
-
-        // 音效回饋
-        if (state.moves.length > prevMoveCount) {
-          sound.playStone();
-        }
-        if (state.winner !== 0 && prevWinner === 0) {
-          sound.playWin();
-        }
-
-        // 處理即時表情彈幕
-        if (data.lastReaction && data.lastReaction.id !== state.lastReactionId) {
-          state.lastReactionId = data.lastReaction.id;
-          spawnFloatingReaction(data.lastReaction);
-        }
-
-        updateGameUI();
-      }, (err) => {
-        console.error("即時同步監聽錯誤:", err);
-        showToast("與伺服器失去同步連線", "error");
-      });
-    }
-
-    function leaveRoom() {
-      if (state.unsubRoom) {
-        state.unsubRoom();
-        state.unsubRoom = null;
-      }
-      state.roomId = null;
-      state.moves = [];
-      state.winner = 0;
-      state.winLine = [];
-      state.previewPos = null;
-      els.winnerModal.classList.add('hidden');
-      els.gameView.classList.add('hidden');
-      els.lobbyView.classList.remove('hidden');
-    }
-
-    // ==================== 11. 悔棋、重新開局與表情互動 ====================
-    async function requestUndo() {
-      if (state.moves.length === 0 || state.winner !== 0) return;
-
-      if (state.mode === 'ai') {
-        // AI 模式直接退回兩步（自己與 AI 各一步）
-        if (state.aiThinking) return;
-        const popCount = state.moves.length >= 2 ? 2 : 1;
-        state.moves.splice(-popCount, popCount);
-        const freshBoard = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
-        state.moves.forEach(m => { freshBoard[m.r][m.c] = m.color; });
-        state.board = freshBoard;
-        state.turn = BLACK;
-        state.previewPos = null;
-        updateGameUI();
-        showToast("已悔棋一步", "info");
-        return;
-      }
-
-      // 線上連線模式
-      if (!firebaseReady || !state.roomId || state.myRole === 0) return;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', state.roomId);
-      await updateDoc(roomRef, {
-        undoRequest: {
-          fromColor: state.myRole,
-          fromName: state.nickname
-        }
-      });
-      showToast("已發送悔棋請求，等待對手回應...", "info");
-    }
-
-    async function respondUndo(accept) {
-      if (!firebaseReady || !state.roomId || !state.undoRequest) return;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', state.roomId);
-
-      if (!accept) {
-        await updateDoc(roomRef, { undoRequest: null });
-        showToast("已拒絕悔棋請求", "info");
-        return;
-      }
-
-      const reqColor = state.undoRequest.fromColor;
-      const newMoves = [...state.moves];
-      // 如果最後一手是請求者下的，退 1 步；如果對手已經接著下了，退 2 步回到請求者回合
-      if (newMoves.length > 0 && newMoves[newMoves.length - 1].color === reqColor) {
-        newMoves.pop();
-      } else if (newMoves.length >= 2) {
-        newMoves.pop();
-        newMoves.pop();
-      }
-
-      await updateDoc(roomRef, {
-        moves: newMoves,
-        turn: reqColor,
-        undoRequest: null
-      });
-      showToast("已同意悔棋", "success");
-    }
-
-    async function handleRematch() {
-      els.winnerModal.classList.add('hidden');
-      state.previewPos = null;
-
-      if (state.mode === 'ai') {
-        startAIMode();
-        return;
-      }
-
-      if (!firebaseReady || !state.roomId || state.myRole === 0) return;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', state.roomId);
-
-      // 交換黑白先後手，讓對局更公平
-      const prevBlack = state.players.black;
-      const prevWhite = state.players.white;
-
-      await updateDoc(roomRef, {
-        blackPlayer: prevWhite || prevBlack,
-        whitePlayer: prevWhite ? prevBlack : null,
-        moves: [],
-        turn: BLACK,
-        winner: 0,
-        winLine: '[]',
-        undoRequest: null
-      });
-      showToast("已開啟新局並交換先後手！", "success");
-    }
-
-    async function sendReaction(emoji, label) {
-      const sender = state.nickname || '玩家';
-      const payload = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        emoji,
-        label,
-        sender
-      };
-
-      if (state.mode === 'ai') {
-        spawnFloatingReaction(payload);
-        return;
-      }
-
-      if (!firebaseReady || !state.roomId) return;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'gomoku_rooms', state.roomId);
-      await updateDoc(roomRef, { lastReaction: payload });
-    }
-
-    function spawnFloatingReaction(reaction) {
-      sound.playPop();
-      const bubble = document.createElement('div');
-      const leftPercent = 15 + Math.random() * 65;
-      bubble.style.left = `${leftPercent}%`;
-      bubble.style.bottom = '16%';
-      bubble.className = 'reaction-bubble absolute z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900/85 text-white shadow-lg backdrop-blur-md border border-white/15 whitespace-nowrap';
-      bubble.innerHTML = `
-        <span class="text-xl">${reaction.emoji}</span>
-        <div class="text-left leading-tight">
-          <div class="text-[10px] text-amber-300 font-bold">${escapeHTML(reaction.sender)}</div>
-          <div class="text-xs font-bold">${escapeHTML(reaction.label)}</div>
-        </div>
-      `;
-      els.reactionOverlay.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 2650);
-    }
-
-    function escapeHTML(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
-    }
-
-    // ==================== 12. 畫面與 UI 狀態同步更新 ====================
-    function switchToGameView() {
-      els.lobbyView.classList.add('hidden');
-      els.gameView.classList.remove('hidden');
-
-      if (state.mode === 'online') {
-        els.roomInfoCard.classList.remove('hidden');
-        els.aiInfoCard.classList.add('hidden');
-        els.btnModeOnline.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-600 text-white shadow-sm';
-        els.btnModeAI.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all theme-muted hover:opacity-80';
-      } else {
-        els.roomInfoCard.classList.add('hidden');
-        els.aiInfoCard.classList.remove('hidden');
-        els.btnModeAI.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-600 text-white shadow-sm';
-        els.btnModeOnline.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all theme-muted hover:opacity-80';
-      }
-
-      resizeCanvas();
-      updateGameUI();
-    }
-
-    function startAIMode() {
-      if (state.unsubRoom) {
-        state.unsubRoom();
-        state.unsubRoom = null;
-      }
-      state.mode = 'ai';
-      state.roomId = null;
-      state.myRole = BLACK;
-      state.nickname = getNickname();
-      state.board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
-      state.moves = [];
-      state.turn = BLACK;
-      state.winner = 0;
-      state.winLine = [];
-      state.aiThinking = false;
-      state.previewPos = null;
-      state.players.black = { uid: 'player', name: state.nickname };
-      state.players.white = { uid: 'ai', name: `星弈 AI (${state.aiDifficulty === 'easy' ? '入門' : state.aiDifficulty === 'hard' ? '大師' : '棋士'})` };
-
-      els.winnerModal.classList.add('hidden');
-      switchToGameView();
-    }
-
+    // ==========================================
+    // 8. UI 介面更新與即時表情彈幕
+    // ==========================================
     function updateGameUI() {
-      // 1. 選手名稱與標籤
-      els.nameBlack.textContent = state.players.black ? state.players.black.name : '等待對手加入...';
-      els.nameWhite.textContent = state.players.white ? state.players.white.name : '等待對手加入...';
+      document.getElementById("displayRoomCode").textContent = currentRoomId || "LOCAL";
+      document.getElementById("blackPlayerName").textContent = blackPlayer ? blackPlayer.name : "黑棋玩家";
+      document.getElementById("whitePlayerName").textContent = whitePlayer ? whitePlayer.name : "⏳ 等待對手加入...";
+      document.getElementById("moveCountLabel").textContent = moveHistory.length;
 
-      els.youTagBlack.classList.toggle('hidden', state.myRole !== BLACK);
-      els.youTagWhite.classList.toggle('hidden', state.myRole !== WHITE);
+      const roleText = gameMode === "ai" ? "黑棋 (先手)" : (myRole === "black" ? "黑棋" : myRole === "white" ? "白棋" : "👁️ 觀戰者");
+      document.getElementById("myRoleBadge").textContent = "你的身分：" + roleText;
 
-      // 2. 線上角色徽章與觀戰人數
-      if (state.mode === 'online') {
-        if (state.myRole === BLACK) {
-          els.roleBadge.textContent = '你是黑棋';
-          els.roleBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-900 text-white';
-        } else if (state.myRole === WHITE) {
-          els.roleBadge.textContent = '你是白棋';
-          els.roleBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-white text-zinc-900 border border-black/15';
-        } else {
-          els.roleBadge.textContent = '👁️ 觀戰中';
-          els.roleBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-600';
-        }
+      const blackCard = document.getElementById("blackPlayerCard");
+      const whiteCard = document.getElementById("whitePlayerCard");
+      const blackDot = document.getElementById("blackTurnDot");
+      const whiteDot = document.getElementById("whiteTurnDot");
 
-        if (state.spectators.length > 0) {
-          els.spectatorBar.classList.remove('hidden');
-          els.spectatorCount.textContent = `${state.spectators.length} 人`;
-        } else {
-          els.spectatorBar.classList.add('hidden');
-        }
-      }
-
-      // 3. 回合發光框與頂部狀態列
-      els.cardBlack.classList.remove('turn-glow-black');
-      els.cardWhite.classList.remove('turn-glow-white');
-
-      if (state.winner !== 0) {
-        els.statusIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500';
-        if (state.winner === BLACK) {
-          els.statusText.textContent = `🏆 黑棋 (${state.players.black?.name || '黑方'}) 獲勝！`;
-          els.winnerIcon.textContent = '🏆';
-          els.winnerTitle.textContent = '黑棋獲勝！';
-          els.winnerSubtitle.textContent = `${state.players.black?.name || '黑方'} 達成五子連珠`;
-        } else if (state.winner === WHITE) {
-          els.statusText.textContent = `🏆 白棋 (${state.players.white?.name || '白方'}) 獲勝！`;
-          els.winnerIcon.textContent = '🏆';
-          els.winnerTitle.textContent = '白棋獲勝！';
-          els.winnerSubtitle.textContent = `${state.players.white?.name || '白方'} 達成五子連珠`;
-        } else {
-          els.statusText.textContent = '🤝 棋逢敵手，平局！';
-          els.winnerIcon.textContent = '🤝';
-          els.winnerTitle.textContent = '雙方平手！';
-          els.winnerSubtitle.textContent = '棋盤已滿，勢均力敵';
-        }
-        els.winnerModal.classList.remove('hidden');
+      if (gameStatus === "playing" && currentTurn === 1) {
+        blackCard.classList.add("border-amber-500");
+        whiteCard.classList.remove("border-amber-500");
+        blackDot.classList.remove("hidden");
+        whiteDot.classList.add("hidden");
+      } else if (gameStatus === "playing" && currentTurn === 2) {
+        whiteCard.classList.add("border-amber-500");
+        blackCard.classList.remove("border-amber-500");
+        whiteDot.classList.remove("hidden");
+        blackDot.classList.add("hidden");
       } else {
-        els.winnerModal.classList.add('hidden');
-        if (state.mode === 'online' && (!state.players.black || !state.players.white)) {
-          els.statusIndicatorDot.className = 'w-3 h-3 rounded-full bg-amber-500 animate-ping';
-          els.statusText.textContent = '等待對手加入房間... (可點擊右側複製房號)';
-        } else if (state.aiThinking) {
-          els.statusIndicatorDot.className = 'w-3 h-3 rounded-full bg-sky-500 animate-pulse';
-          els.statusText.textContent = '🤖 AI 正在思考最佳落點...';
-          els.cardWhite.classList.add('turn-glow-white');
-        } else if (state.turn === BLACK) {
-          els.cardBlack.classList.add('turn-glow-black');
-          els.statusIndicatorDot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse';
-          els.statusText.textContent = state.myRole === BLACK ? '輪到你落子 (黑棋)' : '等待黑棋落子...';
-        } else {
-          els.cardWhite.classList.add('turn-glow-white');
-          els.statusIndicatorDot.className = 'w-3 h-3 rounded-full bg-blue-500 animate-pulse';
-          els.statusText.textContent = state.myRole === WHITE ? '輪到你落子 (白棋)' : '等待白棋落子...';
-        }
+        blackDot.classList.add("hidden");
+        whiteDot.classList.add("hidden");
       }
 
-      // 4. 手數與落子紀錄列表
-      els.moveCounterBadge.textContent = `第 ${state.moves.length} 手`;
-      els.btnUndo.disabled = state.moves.length === 0 || state.winner !== 0 || state.myRole === 0;
-
-      if (state.moves.length === 0) {
-        els.lastCoordText.textContent = '--';
-        els.moveLogList.innerHTML = '<div class="text-center py-4 opacity-60">尚無落子紀錄</div>';
-      } else {
-        const last = state.moves[state.moves.length - 1];
-        const coordStr = `${COL_LABELS[last.c]}${BOARD_SIZE - last.r}`;
-        els.lastCoordText.textContent = `最新：${last.color === BLACK ? '⚫' : '⚪'} ${coordStr}`;
-
-        els.moveLogList.innerHTML = state.moves.slice().reverse().map((m, i) => {
-          const stepNum = state.moves.length - i;
-          const label = `${COL_LABELS[m.c]}${BOARD_SIZE - m.r}`;
-          return `
-            <div class="flex items-center justify-between px-2 py-0.5 rounded bg-black/5">
-              <span>#${stepNum} ${m.color === BLACK ? '⚫ 黑棋' : '⚪ 白棋'}</span>
-              <span class="font-bold">${label}</span>
-            </div>
-          `;
-        }).join('');
+      const banner = document.getElementById("turnBanner");
+      if (gameStatus === "waiting") {
+        banner.textContent = "⏳ 等待對手輸入房號 " + currentRoomId + " 加入對局...";
+      } else if (gameStatus === "playing") {
+        const turnName = currentTurn === 1 ? "⚫ 黑棋" : "⚪ 白棋";
+        const isMine = canIMove();
+        banner.textContent = isMine ? `✨ 輪到你落子了（${turnName}）` : `⏳ 等待 ${turnName} 思考落子...`;
+      } else if (gameStatus === "finished") {
+        if (winnerColor === 1) banner.textContent = "🏆 對局結束：黑棋獲勝！";
+        else if (winnerColor === 2) banner.textContent = "🏆 對局結束：白棋獲勝！";
+        else banner.textContent = "🤝 對局結束：雙方平手！";
+        showWinnerOverlay();
       }
-
-      // 5. 悔棋請求通知框顯示控制
-      if (state.mode === 'online' && state.undoRequest && state.myRole !== 0 && state.undoRequest.fromColor !== state.myRole) {
-        els.undoRequestAlert.classList.remove('hidden');
-      } else {
-        els.undoRequestAlert.classList.add('hidden');
-      }
-
-      drawBoard();
     }
 
-    // ==================== 13. 棋盤互動事件 (滑鼠 & 觸控防誤觸) ====================
-    function getBoardCoordFromEvent(clientX, clientY) {
-      const rect = els.canvas.getBoundingClientRect();
+    function showWinnerOverlay() {
+      const overlay = document.getElementById("winnerOverlay");
+      const title = document.getElementById("winnerTitle");
+      const sub = document.getElementById("winnerSubtitle");
+      const emoji = document.getElementById("winnerEmoji");
+
+      if (winnerColor === 1) {
+        emoji.textContent = "🏆";
+        title.textContent = (blackPlayer ? blackPlayer.name : "黑棋") + " 獲勝！";
+        sub.textContent = "黑棋五子連珠，漂亮拿下勝利！";
+      } else if (winnerColor === 2) {
+        emoji.textContent = "👑";
+        title.textContent = (whitePlayer ? whitePlayer.name : "白棋") + " 獲勝！";
+        sub.textContent = "白棋後發制人，成功連成五子！";
+      } else {
+        emoji.textContent = "🤝";
+        title.textContent = "旗鼓相當，平手！";
+        sub.textContent = "棋盤已滿，雙方勢均力敵！";
+      }
+      overlay.classList.remove("hidden");
+    }
+
+    function hideWinnerOverlay() {
+      document.getElementById("winnerOverlay").classList.add("hidden");
+    }
+
+    async function sendReaction(emoji) {
+      const sender = getPlayerName();
+      spawnReactionBubble(emoji, sender);
+      if (gameMode === "online" && currentRoomId) {
+        try {
+          await callGasApi({ action: "reaction", roomId: currentRoomId, emoji, sender });
+        } catch (e) {}
+      }
+    }
+
+    function spawnReactionBubble(emoji, sender) {
+      const layer = document.getElementById("reactionLayer");
+      const el = document.createElement("div");
+      el.className = "reaction-bubble";
+      el.style.left = (15 + Math.random() * 60) + "%";
+      el.innerHTML = `<span class="text-xl">${emoji}</span><span>${sender}</span>`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2650);
+    }
+
+    // ==========================================
+    // 9. Canvas 棋盤與棋子高畫質繪製
+    // ==========================================
+    function resizeCanvas() {
+      const wrapper = document.getElementById("boardWrapper");
+      const rect = wrapper.getBoundingClientRect();
+      const size = rect.width > 0 ? rect.width : Math.min(window.innerWidth - 32, 540);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawBoard() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = canvas.width / dpr;
+      if (!size) return;
+
+      const padding = size * 0.065;
+      const cell = (size - padding * 2) / (BOARD_SIZE - 1);
+
+      // 1. 棋盤底色
+      if (currentTheme === "wood") {
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, "#e5b878");
+        grad.addColorStop(1, "#cfa05c");
+        ctx.fillStyle = grad;
+      } else if (currentTheme === "paper") {
+        ctx.fillStyle = "#fcfbf7";
+      } else {
+        ctx.fillStyle = "#0b1120";
+      }
+      ctx.fillRect(0, 0, size, size);
+
+      // 2. 網格線
+      ctx.strokeStyle = currentTheme === "cyber" ? "rgba(56, 189, 248, 0.35)" : "rgba(45, 30, 15, 0.65)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        const pos = padding + i * cell;
+        ctx.beginPath();
+        ctx.moveTo(padding, pos);
+        ctx.lineTo(size - padding, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, padding);
+        ctx.lineTo(pos, size - padding);
+        ctx.stroke();
+      }
+
+      // 3. 天元與星位
+      const stars = [3, 7, 11];
+      ctx.fillStyle = currentTheme === "cyber" ? "#38bdf8" : "#2d1e0f";
+      for (const r of stars) {
+        for (const c of stars) {
+          ctx.beginPath();
+          ctx.arc(padding + c * cell, padding + r * cell, Math.max(3, cell * 0.11), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. 滑鼠懸停 / 防誤觸預覽點
+      const targetPreview = previewCoord || (canIMove() ? hoverCoord : null);
+      if (targetPreview && board[targetPreview.r][targetPreview.c] === 0) {
+        const px = padding + targetPreview.c * cell;
+        const py = padding + targetPreview.r * cell;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, cell * 0.42, 0, Math.PI * 2);
+        ctx.fillStyle = currentTurn === 1 ? "rgba(15, 23, 42, 0.35)" : "rgba(255, 255, 255, 0.55)";
+        ctx.fill();
+        if (previewCoord) {
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 5. 繪製棋子
+      const lastMove = moveHistory[moveHistory.length - 1];
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const val = board[r][c];
+          if (val === 0) continue;
+          const x = padding + c * cell;
+          const y = padding + r * cell;
+          const radius = cell * 0.44;
+
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.35)";
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetX = 1.5;
+          ctx.shadowOffsetY = 2.5;
+
+          const stoneGrad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+          if (val === 1) {
+            stoneGrad.addColorStop(0, "#475569");
+            stoneGrad.addColorStop(1, "#090d16");
+          } else {
+            stoneGrad.addColorStop(0, "#ffffff");
+            stoneGrad.addColorStop(1, "#cbd5e1");
+          }
+          ctx.fillStyle = stoneGrad;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 最新一手紅點標記
+          if (lastMove && lastMove.r === r && lastMove.c === c) {
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 6. 獲勝五子連線高亮
+      if (winningLine && winningLine.length >= 5) {
+        const first = winningLine[0];
+        const last = winningLine[winningLine.length - 1];
+        ctx.save();
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(padding + first.c * cell, padding + first.r * cell);
+        ctx.lineTo(padding + last.c * cell, padding + last.r * cell);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function getBoardCoordFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       const x = clientX - rect.left;
       const y = clientY - rect.top;
 
-      const c = Math.round((x - boardPadding) / cellSize);
-      const r = Math.round((y - boardPadding) / cellSize);
+      const size = rect.width;
+      const padding = size * 0.065;
+      const cell = (size - padding * 2) / (BOARD_SIZE - 1);
 
-      if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
-        return { r, c };
-      }
-      return null;
+      const c = Math.round((x - padding) / cell);
+      const r = Math.round((y - padding) / cell);
+      return { r, c };
     }
 
-    els.canvas.addEventListener('mousemove', (e) => {
-      if (!canIPlaceStone()) {
-        if (state.hoverPos) {
-          state.hoverPos = null;
+    canvas.addEventListener("mousemove", (e) => {
+      const { r, c } = getBoardCoordFromEvent(e);
+      if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+        if (!hoverCoord || hoverCoord.r !== r || hoverCoord.c !== c) {
+          hoverCoord = { r, c };
           drawBoard();
         }
+      } else if (hoverCoord) {
+        hoverCoord = null;
+        drawBoard();
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoverCoord = null;
+      drawBoard();
+    });
+
+    canvas.addEventListener("click", (e) => {
+      const { r, c } = getBoardCoordFromEvent(e);
+      handleBoardClick(r, c);
+    });
+
+    window.addEventListener("resize", () => {
+      if (!document.getElementById("gameView").classList.contains("hidden")) {
+        resizeCanvas();
+        drawBoard();
+      }
+    });
+
+    // ==========================================
+    // 10. 輔助功能（音效、主題、複製、GAS 設定彈窗）
+    // ==========================================
+    function playStoneSound() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(95, audioCtx.currentTime + 0.065);
+        gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.07);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.075);
+      } catch (e) {}
+    }
+
+    function changeTheme(theme) {
+      currentTheme = theme;
+      document.body.className = `theme-${theme} min-h-screen flex flex-col`;
+      drawBoard();
+    }
+
+    function toggleConfirmMode() {
+      confirmMoveMode = !confirmMoveMode;
+      previewCoord = null;
+      document.getElementById("confirmMoveBar").classList.add("hidden");
+      document.getElementById("confirmModeLabel").textContent = confirmMoveMode ? "開" : "關";
+      drawBoard();
+      showToast(confirmMoveMode ? "👆 已開啟二次確認防誤觸" : "已切換為單擊直接落子");
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊" : "🔇";
+    }
+
+    function copyRoomCode() {
+      if (!currentRoomId) return;
+      navigator.clipboard?.writeText(currentRoomId);
+      showToast("📋 已複製房號：" + currentRoomId);
+    }
+
+    function openGasModal() {
+      document.getElementById("gasUrlInput").value = GAS_API_URL;
+      document.getElementById("gasModal").classList.remove("hidden");
+    }
+
+    function closeGasModal() {
+      document.getElementById("gasModal").classList.add("hidden");
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById("gasUrlInput").value.trim();
+      if (!val.startsWith("https://script.google.com/")) {
+        showToast("⚠️ 請輸入有效的 Google Apps Script 網址");
         return;
       }
-      const pos = getBoardCoordFromEvent(e.clientX, e.clientY);
-      if (!pos || pos.r !== state.hoverPos?.r || pos.c !== state.hoverPos?.c) {
-        state.hoverPos = pos;
-        drawBoard();
-      }
-    });
+      GAS_API_URL = val;
+      localStorage.setItem("gomoku_gas_url", val);
+      closeGasModal();
+      showToast("✅ 已更新 GAS 連線網址");
+    }
 
-    els.canvas.addEventListener('mouseleave', () => {
-      state.hoverPos = null;
-      drawBoard();
-    });
+    function resetDefaultGasUrl() {
+      GAS_API_URL = DEFAULT_GAS_API_URL;
+      localStorage.removeItem("gomoku_gas_url");
+      document.getElementById("gasUrlInput").value = DEFAULT_GAS_API_URL;
+      showToast("已恢復為預設 GAS 網址");
+    }
 
-    els.canvas.addEventListener('click', (e) => {
-      if (!canIPlaceStone()) return;
-      const pos = getBoardCoordFromEvent(e.clientX, e.clientY);
-      if (!pos || state.board[pos.r][pos.c] !== EMPTY) return;
-
-      // 若開啟防誤觸二次確認模式
-      if (state.confirmMode) {
-        if (state.previewPos && state.previewPos.r === pos.r && state.previewPos.c === pos.c) {
-          // 第二次點擊同一點 -> 確認落子
-          handlePlaceStone(pos.r, pos.c);
-        } else {
-          // 第一次點擊 -> 顯示預覽準星
-          state.previewPos = pos;
-          els.btnConfirmMove.classList.remove('hidden');
-          drawBoard();
-        }
-      } else {
-        handlePlaceStone(pos.r, pos.c);
-      }
-    });
-
-    els.btnConfirmMove.addEventListener('click', () => {
-      if (state.previewPos) {
-        handlePlaceStone(state.previewPos.r, state.previewPos.c);
-      }
-    });
-
-    els.chkConfirmMode.checked = state.confirmMode;
-    els.chkConfirmMode.addEventListener('change', (e) => {
-      state.confirmMode = e.target.checked;
-      state.previewPos = null;
-      els.btnConfirmMove.classList.add('hidden');
-      drawBoard();
-    });
-
-    // ==================== 14. 全域按鈕與主題切換事件 ====================
-    els.inputNickname.value = generateNickname();
-
-    els.btnRandomNick.addEventListener('click', () => {
-      els.inputNickname.value = generateNickname();
-    });
-
-    els.btnCreateRoom.addEventListener('click', createOnlineRoom);
-    els.btnJoinRoom.addEventListener('click', () => joinOnlineRoom(els.inputRoomCode.value));
-    els.inputRoomCode.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') joinOnlineRoom(els.inputRoomCode.value);
-    });
-
-    els.btnLobbyToAI.addEventListener('click', startAIMode);
-    els.btnModeAI.addEventListener('click', startAIMode);
-    els.btnModeOnline.addEventListener('click', () => {
-      if (state.mode === 'online') return;
-      leaveRoom();
-    });
-
-    // 複製房號 (相容 iframe 環境的 execCommand)
-    els.btnCopyRoom.addEventListener('click', () => {
-      if (!state.roomId) return;
-      const textToCopy = `來跟我下一盤五子棋！房間代碼：【${state.roomId}】`;
-      const tempInput = document.createElement('textarea');
-      tempInput.value = textToCopy;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast(`已複製房間代碼 ${state.roomId}，快貼給好友！`, 'success');
-      } catch {
-        showToast(`房間代碼為：${state.roomId}`, 'info');
-      }
-      document.body.removeChild(tempInput);
-    });
-
-    // 表情按鈕
-    document.querySelectorAll('.emoji-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sendReaction(btn.dataset.emoji, btn.dataset.label);
-      });
-    });
-
-    // AI 難度切換
-    document.querySelectorAll('.ai-lvl-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.aiDifficulty = btn.dataset.aiLevel;
-        document.querySelectorAll('.ai-lvl-btn').forEach(b => {
-          b.className = 'ai-lvl-btn py-2 rounded-xl text-xs font-bold bg-black/5 opacity-65 hover:opacity-100 transition';
-        });
-        btn.className = 'ai-lvl-btn py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-sm transition';
-        startAIMode();
-        showToast(`已切換至「${btn.textContent}」難度`, 'info');
-      });
-    });
-
-    // 主題切換
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const theme = btn.dataset.setTheme;
-        state.theme = theme;
-        document.body.setAttribute('data-theme', theme);
-
-        document.querySelectorAll('.theme-btn').forEach(b => {
-          b.className = 'theme-btn px-2 py-1 rounded-lg text-xs font-bold transition-all opacity-60 hover:opacity-100';
-        });
-        btn.className = 'theme-btn px-2 py-1 rounded-lg text-xs font-bold transition-all bg-white text-zinc-900 shadow-sm';
-        drawBoard();
-      });
-    });
-
-    // 音效開關
-    els.btnToggleSound.addEventListener('click', () => {
-      sound.muted = !sound.muted;
-      els.btnToggleSound.textContent = sound.muted ? '🔇' : '🔊';
-      showToast(sound.muted ? '已關閉音效' : '已開啟音效', 'info');
-    });
-
-    // 對局控制
-    els.btnUndo.addEventListener('click', requestUndo);
-    els.btnAcceptUndo.addEventListener('click', () => respondUndo(true));
-    els.btnRejectUndo.addEventListener('click', () => respondUndo(false));
-    els.btnRematch.addEventListener('click', handleRematch);
-    els.btnRematchModal.addEventListener('click', handleRematch);
-    els.btnInspectBoard.addEventListener('click', () => els.winnerModal.classList.add('hidden'));
-    els.btnLeaveRoom.addEventListener('click', leaveRoom);
-
-    window.addEventListener('resize', () => {
-      if (!els.gameView.classList.contains('hidden')) {
-        resizeCanvas();
-      }
-    });
-
-    // 啟動初始化
-    window.addEventListener('load', async () => {
-      await initFirebase();
-    });
+    function showToast(msg) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-xl backdrop-blur-md transition-opacity duration-300";
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
   </script>
 </body>
 </html>
