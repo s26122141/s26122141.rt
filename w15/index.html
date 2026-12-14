@@ -133,6 +133,10 @@
             <i class="fa-solid fa-plus"></i>
             <span>新增植物條目</span>
           </button>
+          <button onclick="openAiAddModal()" class="bg-emerald-300 hover:bg-emerald-200 text-forest font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm sm:text-base cursor-pointer ring-2 ring-emerald-200/50">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>AI增加植物條目</span>
+          </button>
           <button onclick="resetFilters()" class="bg-forestLight/70 hover:bg-forestLight text-parchment border border-parchment/20 px-3.5 py-2.5 rounded-xl transition text-sm cursor-pointer" title="重設所有篩選條件">
             <i class="fa-solid fa-rotate-left"></i>
           </button>
@@ -218,6 +222,7 @@
             <select id="filter-region" class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-white border border-sage/30 rounded-xl text-sm text-ink focus:outline-none focus:border-forest cursor-pointer">
               <option value="全部">生長地區：全球各地</option>
               <option value="亞洲">亞洲</option>
+              <option value="北美洲">北美洲</option>
               <option value="中南美洲">中南美洲</option>
               <option value="非洲">非洲</option>
               <option value="歐洲">歐洲</option>
@@ -614,6 +619,7 @@
             <label class="block font-bold text-forest mb-1">主要生長地區（可複選）*</label>
             <div class="flex flex-wrap gap-2 bg-white p-2.5 rounded-xl border border-sage/30" id="form-regions-group">
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="亞洲" class="accent-forest">亞洲</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="北美洲" class="accent-forest">北美洲</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="中南美洲" class="accent-forest">中南美洲</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="非洲" class="accent-forest">非洲</label>
               <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="歐洲" class="accent-forest">歐洲</label>
@@ -928,15 +934,101 @@
               <div><strong class="text-forest">🌿 施肥與防治：</strong><span id="res-care-fert-pests" class="text-ink/90"></span></div>
             </div>
 
-            <div class="pt-2">
-              <button type="button" onclick="saveRecognizedPlantToEncyclopedia()" class="w-full py-3 px-4 rounded-xl bg-forest hover:bg-forestLight text-parchment font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
-                <i class="fa-solid fa-plus"></i>
-                <span>一鍵收錄至我的植物百科</span>
-              </button>
+            <!-- Prompt to Auto-Compile Entry via "想要增加植物條目" -->
+            <div class="pt-3 border-t border-sage/20">
+              <div class="bg-parchmentDark/90 border border-sage/30 rounded-xl p-4 space-y-3">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-300/60 text-forest flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-forest text-sm">要不要為「<span id="res-prompt-plant-name">此植物</span>」整理出一份完整百科條目？</h5>
+                    <p class="text-xs text-muted mt-0.5">選擇「想」將自動開啟「AI增加植物條目」並由 AI 深度編撰完整生態檔案與保留實拍照片。</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button type="button" onclick="triggerAiAddFromRecognition()" class="flex-1 py-2.5 px-4 rounded-xl bg-forest hover:bg-forestLight text-parchment font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>想，交給 AI 自動整理條目</span>
+                  </button>
+                  <button type="button" onclick="dismissCompilePrompt()" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-parchment border border-sage/30 text-muted hover:text-ink text-xs sm:text-sm font-medium transition cursor-pointer">
+                    暫時不用
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: AI Auto-Generate Plant Entry ("AI增加植物條目")             -->
+  <!-- ===================================================================== -->
+  <div id="ai-add-modal" class="hidden fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 flex items-center justify-center">
+    <div class="modal-enter bg-parchment w-full max-w-xl rounded-2xl shadow-2xl border border-sage/30 overflow-hidden my-auto">
+      <div class="bg-forest text-parchment px-6 py-4 flex items-center justify-between border-b-2 border-emerald-300">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-300 text-forest flex items-center justify-center font-bold">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold font-serif">AI增加植物條目</h3>
+            <p class="text-xs text-parchment/80">輸入植物名稱或需求，AI 將自動查證生態資料並建入圖鑑</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAiAddModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="ai-add-form" onsubmit="handleAiAddPlantSubmit(event)" class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-forest mb-1.5">想收錄的植物名稱（支援一次輸入多種，以頓號或逗號分隔）*</label>
+          <input
+            type="text"
+            id="ai-add-names-input"
+            required
+            placeholder="例如：捕蠅草、台灣山櫻花、白鶴芋..."
+            class="w-full px-3.5 py-2.5 bg-white border border-sage/30 rounded-xl text-ink focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
+          />
+          <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
+            <span class="text-muted">快速填入範例：</span>
+            <button type="button" onclick="fillAiAddSample('捕蠅草')" class="px-2.5 py-1 rounded-lg bg-parchmentDark hover:bg-sage/20 text-forest font-medium transition cursor-pointer">捕蠅草（北美洲）</button>
+            <button type="button" onclick="fillAiAddSample('台灣肖楠')" class="px-2.5 py-1 rounded-lg bg-parchmentDark hover:bg-sage/20 text-forest font-medium transition cursor-pointer">台灣肖楠</button>
+            <button type="button" onclick="fillAiAddSample('白鶴芋、天堂鳥')" class="px-2.5 py-1 rounded-lg bg-parchmentDark hover:bg-sage/20 text-forest font-medium transition cursor-pointer">白鶴芋、天堂鳥</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-forest mb-1.5">補充說明或養護關注重點（選填）</label>
+          <textarea
+            id="ai-add-notes-input"
+            rows="3"
+            placeholder="例如：希望特別補充台灣陽台盆栽度夏技巧、水質需求或繁殖方式..."
+            class="w-full px-3.5 py-2.5 bg-white border border-sage/30 rounded-xl text-ink focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
+          ></textarea>
+        </div>
+
+        <div id="ai-add-loading-box" class="hidden bg-forest/8 border border-forest/20 rounded-xl p-4 flex items-center gap-3 text-forest">
+          <i class="fa-solid fa-spinner fa-spin text-xl text-forestLight"></i>
+          <div>
+            <div class="font-bold text-sm">AI 植物學家正在編撰完整圖鑑條目...</div>
+            <div class="text-xs text-muted mt-0.5">正在查證拉丁學名、原生棲地、氣候密碼與全方位養護指南</div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-sage/20 flex justify-end gap-2.5">
+          <button type="button" onclick="closeAiAddModal()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-parchmentDark border border-sage/30 text-ink font-medium transition cursor-pointer">
+            取消
+          </button>
+          <button type="submit" id="ai-add-submit-btn" class="px-5 py-2.5 rounded-xl bg-forest hover:bg-forestLight text-parchment font-bold shadow-sm transition cursor-pointer inline-flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-emerald-300"></i>
+            <span>交給 AI 自動新增條目</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1062,7 +1154,7 @@
     };
 
     // =========================================================================
-    // 2. PRELOADED ENCYCLOPEDIA DATA (15 REPRESENTATIVE SPECIES)
+    // 2. PRELOADED ENCYCLOPEDIA DATA (16 REPRESENTATIVE SPECIES)
     // =========================================================================
     const DEFAULT_PLANTS = [
       {
@@ -1139,7 +1231,7 @@
         name: '金琥仙人掌',
         scientific: 'Echinocactus grusonii',
         family: '仙人掌科 金琥屬',
-        regions: ['中南美洲'],
+        regions: ['北美洲'],
         climate: '沙漠與乾燥氣候',
         difficulty: '新手友善',
         lightShort: '強日照／全日照',
@@ -1149,7 +1241,7 @@
         iconType: 'succulent',
         isCustom: false,
         desc: '又稱「象牙球」，圓潤飽滿的翠綠球體上整齊排列著金黃色硬刺，頂端覆有白色綿毛，是極具雕塑感與生命力的沙漠代表物種。',
-        habitat: '原產於墨西哥中部克雷塔羅州至伊達爾戈州的乾燥高原與火山岩礫石坡地，海拔約 1400 公尺。',
+        habitat: '原產於北美洲墨西哥中部克雷塔羅州至伊達爾戈州的乾燥高原與火山岩礫石坡地，海拔約 1400 公尺。',
         climateDesc: '熱帶沙漠與半乾旱高原氣候，年降雨量極少、日照強烈、空氣乾燥且日夜溫差顯著。',
         careLight: '需要充足的直射陽光以維持球體緊實與刺座金黃光澤。若長期光線不足，球體頂端會變細拉長（徒長）而失去觀賞價值。',
         careWater: '春秋季生長期約 2-3 週完全乾透後澆透一次；夏季高溫悶熱及冬季低於 12°C 進入休眠期時，應延長至每月僅給少量水甚至斷水。',
@@ -1451,17 +1543,23 @@
         const savedPlants = localStorage.getItem(STORAGE_KEY_PLANTS);
         if (savedPlants) {
           plants = JSON.parse(savedPlants);
-          // Merge any newly added default species & sync corrected native climate classifications
           let hasUpdates = false;
           DEFAULT_PLANTS.forEach(defPlant => {
             const existingIdx = plants.findIndex(p => p.id === defPlant.id);
             if (existingIdx === -1) {
               plants.push({ ...defPlant });
               hasUpdates = true;
-            } else if (!plants[existingIdx].isCustom && plants[existingIdx].climate !== defPlant.climate) {
-              plants[existingIdx].climate = defPlant.climate;
-              plants[existingIdx].climateDesc = defPlant.climateDesc;
-              hasUpdates = true;
+            } else if (!plants[existingIdx].isCustom) {
+              if (plants[existingIdx].climate !== defPlant.climate) {
+                plants[existingIdx].climate = defPlant.climate;
+                plants[existingIdx].climateDesc = defPlant.climateDesc;
+                hasUpdates = true;
+              }
+              if (JSON.stringify(plants[existingIdx].regions) !== JSON.stringify(defPlant.regions)) {
+                plants[existingIdx].regions = [...defPlant.regions];
+                plants[existingIdx].habitat = defPlant.habitat;
+                hasUpdates = true;
+              }
             }
           });
           if (hasUpdates) {
@@ -2204,7 +2302,6 @@
       } else {
         document.getElementById('form-modal-title').textContent = '新增植物百科條目';
         document.getElementById('form-id').value = '';
-        // Default check Asia for convenience
         checkboxes[0].checked = true;
       }
 
@@ -2372,12 +2469,17 @@
     document.getElementById('form-modal').addEventListener('click', (e) => {
       if (e.target.id === 'form-modal') closeFormModal();
     });
+    document.getElementById('ai-add-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'ai-add-modal') closeAiAddModal();
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!document.getElementById('lightbox-modal').classList.contains('hidden')) {
           closeLightboxModal();
         } else if (!document.getElementById('confirm-modal').classList.contains('hidden')) {
           closeConfirmModal();
+        } else if (!document.getElementById('ai-add-modal').classList.contains('hidden')) {
+          closeAiAddModal();
         } else if (!document.getElementById('scanner-modal').classList.contains('hidden')) {
           closeScannerModal();
         } else if (!document.getElementById('form-modal').classList.contains('hidden')) {
@@ -2582,20 +2684,17 @@
     }
 
     function loadSampleTestImage() {
-      // Generate a realistic botanical leaf photograph-style canvas for instant demo testing
       const canvas = document.createElement('canvas');
       canvas.width = 640;
       canvas.height = 480;
       const ctx = canvas.getContext('2d');
 
-      // Warm sunlit wooden/parchment studio background
       const bgGrad = ctx.createLinearGradient(0, 0, 640, 480);
       bgGrad.addColorStop(0, '#E8E2D5');
       bgGrad.addColorStop(1, '#CFC5B2');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 640, 480);
 
-      // Soft shadow
       ctx.save();
       ctx.translate(332, 255);
       ctx.fillStyle = 'rgba(27, 67, 50, 0.16)';
@@ -2604,7 +2703,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Stem
       ctx.strokeStyle = '#3A5A40';
       ctx.lineWidth = 14;
       ctx.lineCap = 'round';
@@ -2613,7 +2711,6 @@
       ctx.quadraticCurveTo(315, 360, 320, 270);
       ctx.stroke();
 
-      // Monstera deliciosa leaf shape with fenestrations
       ctx.save();
       ctx.translate(320, 235);
       const leafGrad = ctx.createRadialGradient(-30, -40, 20, 0, 0, 190);
@@ -2635,7 +2732,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Cutout fenestrations (holes)
       ctx.fillStyle = '#DCD4C4';
       const holes = [
         [-48, -68, 12, 22, -0.3],
@@ -2649,7 +2745,6 @@
         ctx.fill();
       });
 
-      // Veins
       ctx.strokeStyle = '#74C69D';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -2736,7 +2831,7 @@
       reanalyzeBtn.disabled = true;
 
       const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳結構化 JSON 辨識報告。
@@ -2744,7 +2839,7 @@
 
 分類規則：
 - climateZone 必須從以下九個選項中擇一：「熱帶雨林氣候」、「熱帶草原／熱帶季風氣候」、「亞熱帶季風氣候」、「地中海型氣候」、「溫帶海洋性氣候」、「溫帶大陸性氣候」、「沙漠與乾燥氣候」、「亞寒帶針葉林氣候」、「高山／亞高山氣候」。
-- nativeRegion 必須從以下五個選項中擇一：「亞洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
+- nativeRegion 必須從以下六個選項中擇一：「亞洲」、「北美洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
 - difficulty 必須從以下三個選項中擇一：「新手友善」、「中階進階」、「專家挑戰」。`;
 
       const payload = {
@@ -2789,7 +2884,7 @@
               },
               nativeRegion: {
                 type: 'STRING',
-                enum: ['亞洲', '中南美洲', '非洲', '歐洲', '大洋洲']
+                enum: ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲']
               },
               nativeOriginDetail: { type: 'STRING' },
               temperatureRange: { type: 'STRING' },
@@ -2869,8 +2964,8 @@
       document.getElementById('res-care-water').textContent = data.careGuide?.water || '';
       document.getElementById('res-care-soil').textContent = data.careGuide?.soil || '';
       document.getElementById('res-care-fert-pests').textContent = `${data.careGuide?.fertilizer || ''} ${data.careGuide?.pests || ''}`.trim();
+      document.getElementById('res-prompt-plant-name').textContent = data.commonName || '此植物';
 
-      // Check if plant already exists in encyclopedia by commonName or scientificName
       const existingMatch = plants.find(p =>
         p.name.trim().toLowerCase() === (data.commonName || '').trim().toLowerCase() ||
         (data.scientificName && p.scientific.trim().toLowerCase() === data.scientificName.trim().toLowerCase())
@@ -2934,7 +3029,7 @@
 
       const d = lastRecognizedPlantData;
       const mappedClimate = mapClimateToEncyclopediaCategory(d.climateZone);
-      const validRegions = ['亞洲', '中南美洲', '非洲', '歐洲', '大洋洲'];
+      const validRegions = ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲'];
       const region = validRegions.includes(d.nativeRegion) ? d.nativeRegion : '亞洲';
 
       const shortLight = (d.careGuide?.light || '明亮散射光').split(/[，。；]/)[0].slice(0, 14);
@@ -2962,6 +3057,7 @@
         carePests: d.careGuide?.pests || '保持通風良好並定期檢查葉背。',
         iconType: guessIconTypeFromNameAndFamily(d.commonName, d.family, d.climateZone),
         photoDataUrl: currentImageDataUrl || null,
+        plantAlbum: [],
         gallery: currentImageDataUrl ? [{
           id: `photo-ai-${Date.now()}`,
           dataUrl: currentImageDataUrl,
@@ -2977,6 +3073,227 @@
       closeScannerModal();
       openDetailModal(newPlant.id);
       showToast(`已將「${newPlant.name}」與實拍照片收錄至您的植物百科！`);
+    }
+
+    // =========================================================================
+    // 9. AI AUTO-GENERATE PLANT ENTRIES ("想要增加植物條目")
+    // =========================================================================
+    let pendingPhotoFromScanner = null;
+
+    function triggerAiAddFromRecognition() {
+      if (!lastRecognizedPlantData) return;
+
+      const d = lastRecognizedPlantData;
+      const plantQuery = d.scientificName
+        ? `${d.commonName}（${d.scientificName}）`
+        : (d.commonName || '');
+      const healthNote = d.careGuide?.healthObservation
+        ? `【AI 拍照辨識實拍健康觀察】${d.careGuide.healthObservation}`
+        : '';
+
+      // Preserve the captured/uploaded photo so the auto-generated entry inherits it
+      pendingPhotoFromScanner = currentImageDataUrl || null;
+
+      closeScannerModal();
+      openAiAddModal();
+
+      document.getElementById('ai-add-names-input').value = plantQuery;
+      document.getElementById('ai-add-notes-input').value = healthNote;
+
+      // Automatically trigger the "想要增加植物條目" AI generation workflow
+      handleAiAddPlantSubmit(new Event('submit', { cancelable: true }));
+    }
+
+    function dismissCompilePrompt() {
+      showToast('已保留辨識報告，您可隨時再次點擊整理或重新拍攝');
+    }
+
+    function openAiAddModal() {
+      document.getElementById('ai-add-form').reset();
+      document.getElementById('ai-add-loading-box').classList.add('hidden');
+      document.getElementById('ai-add-submit-btn').disabled = false;
+      document.getElementById('ai-add-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => document.getElementById('ai-add-names-input').focus(), 50);
+    }
+
+    function closeAiAddModal() {
+      pendingPhotoFromScanner = null;
+      document.getElementById('ai-add-modal').classList.add('hidden');
+      if (!currentDetailPlantId && document.getElementById('form-modal').classList.contains('hidden')) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function fillAiAddSample(sampleText) {
+      document.getElementById('ai-add-names-input').value = sampleText;
+    }
+
+    async function handleAiAddPlantSubmit(event) {
+      event.preventDefault();
+      const rawNames = document.getElementById('ai-add-names-input').value.trim();
+      const extraNotes = document.getElementById('ai-add-notes-input').value.trim();
+      if (!rawNames) return;
+
+      const loadingBox = document.getElementById('ai-add-loading-box');
+      const submitBtn = document.getElementById('ai-add-submit-btn');
+      loadingBox.classList.remove('hidden');
+      submitBtn.disabled = true;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
+使用者想要在植物百科中新增以下植物條目：「${rawNames}」。
+${extraNotes ? `使用者的額外需求與重點提醒：「${extraNotes}」。` : ''}
+
+請針對上述每一種植物（最多 5 種），以繁體中文（台灣習慣用語）產生完整、科學準確且具實用園藝指導價值的百科資料陣列（plants）。
+分類限制：
+- regions 陣列中的每個元素必須從以下六個選項中選擇：「亞洲」、「北美洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
+- climate 必須從以下九個選項中擇一：「熱帶雨林氣候」、「熱帶草原／熱帶季風氣候」、「亞熱帶季風氣候」、「地中海型氣候」、「溫帶海洋性氣候」、「溫帶大陸性氣候」、「沙漠與乾燥氣候」、「亞寒帶針葉林氣候」、「高山／亞高山氣候」。
+- difficulty 必須從以下三個選項中擇一：「新手友善」、「中階進階」、「專家挑戰」。
+- lightShort 與 waterShort 請精簡控制在 12 個中文字以內，適合作為卡片快速標籤。`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              plants: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    name: { type: 'STRING' },
+                    scientific: { type: 'STRING' },
+                    family: { type: 'STRING' },
+                    regions: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'STRING',
+                        enum: ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲']
+                      }
+                    },
+                    climate: {
+                      type: 'STRING',
+                      enum: [
+                        '熱帶雨林氣候',
+                        '熱帶草原／熱帶季風氣候',
+                        '亞熱帶季風氣候',
+                        '地中海型氣候',
+                        '溫帶海洋性氣候',
+                        '溫帶大陸性氣候',
+                        '沙漠與乾燥氣候',
+                        '亞寒帶針葉林氣候',
+                        '高山／亞高山氣候'
+                      ]
+                    },
+                    difficulty: {
+                      type: 'STRING',
+                      enum: ['新手友善', '中階進階', '專家挑戰']
+                    },
+                    lightShort: { type: 'STRING' },
+                    waterShort: { type: 'STRING' },
+                    temp: { type: 'STRING' },
+                    humidity: { type: 'STRING' },
+                    desc: { type: 'STRING' },
+                    habitat: { type: 'STRING' },
+                    climateDesc: { type: 'STRING' },
+                    careLight: { type: 'STRING' },
+                    careWater: { type: 'STRING' },
+                    careSoil: { type: 'STRING' },
+                    careFertilizer: { type: 'STRING' },
+                    carePests: { type: 'STRING' }
+                  },
+                  required: [
+                    'name', 'scientific', 'family', 'regions', 'climate', 'difficulty',
+                    'lightShort', 'waterShort', 'temp', 'humidity', 'desc', 'habitat',
+                    'climateDesc', 'careLight', 'careWater', 'careSoil', 'careFertilizer', 'carePests'
+                  ]
+                }
+              }
+            },
+            required: ['plants']
+          }
+        }
+      };
+
+      try {
+        const result = await fetchGeminiWithBackoff(apiUrl, payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('AI 未回傳有效內容');
+
+        const parsed = JSON.parse(rawText);
+        const generatedList = Array.isArray(parsed.plants) ? parsed.plants : [];
+
+        if (generatedList.length === 0) {
+          throw new Error('未能產生有效的植物條目');
+        }
+
+        const validRegions = ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲'];
+        const addedEntries = [];
+
+        generatedList.forEach((item, idx) => {
+          const cleanRegions = Array.isArray(item.regions)
+            ? item.regions.filter(r => validRegions.includes(r))
+            : [];
+          const mappedClimate = mapClimateToEncyclopediaCategory(item.climate);
+          const attachedPhoto = idx === 0 && pendingPhotoFromScanner ? pendingPhotoFromScanner : null;
+
+          const entry = {
+            id: `plant-ai-entry-${Date.now()}-${idx}`,
+            name: (item.name || '未命名植物').trim(),
+            scientific: (item.scientific || 'Species indet.').trim(),
+            family: (item.family || '植物界').trim(),
+            regions: cleanRegions.length > 0 ? cleanRegions : ['亞洲'],
+            climate: mappedClimate,
+            difficulty: ['新手友善', '中階進階', '專家挑戰'].includes(item.difficulty) ? item.difficulty : '新手友善',
+            lightShort: (item.lightShort || '明亮散射光').slice(0, 14),
+            waterShort: (item.waterShort || '土乾澆透').slice(0, 14),
+            temp: item.temp || '18°C - 28°C',
+            humidity: item.humidity || '50% - 75%',
+            desc: item.desc || '',
+            habitat: item.habitat || '',
+            climateDesc: item.climateDesc || '',
+            careLight: item.careLight || '',
+            careWater: item.careWater || '',
+            careSoil: item.careSoil || '',
+            careFertilizer: item.careFertilizer || '',
+            carePests: item.carePests || '',
+            iconType: guessIconTypeFromNameAndFamily(item.name, item.family, mappedClimate),
+            photoDataUrl: attachedPhoto,
+            plantAlbum: [],
+            gallery: attachedPhoto ? [{
+              id: `photo-ai-${Date.now()}-${idx}`,
+              dataUrl: attachedPhoto,
+              date: formatTodayDate(),
+              caption: 'AI 拍照辨識實拍'
+            }] : [],
+            isCustom: true
+          };
+          plants.unshift(entry);
+          addedEntries.push(entry);
+        });
+
+        pendingPhotoFromScanner = null;
+        savePlantsToStorage();
+        resetFilters();
+        closeAiAddModal();
+
+        if (addedEntries.length === 1) {
+          openDetailModal(addedEntries[0].id);
+          showToast(`AI 已自動建立「${addedEntries[0].name}」百科條目！`);
+        } else {
+          const namesStr = addedEntries.map(p => p.name).join('、');
+          showToast(`AI 已自動新增 ${addedEntries.length} 種植物：${namesStr}`);
+        }
+      } catch (err) {
+        loadingBox.classList.add('hidden');
+        submitBtn.disabled = false;
+        showToast('AI 生成植物條目時發生連線異常，請稍後再試', 'error');
+      }
     }
 
     // Initialize Application
