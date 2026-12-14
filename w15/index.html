@@ -3004,21 +3004,40 @@ JSON 格式與欄位要求如下：
       reanalyzeBtn.disabled = true;
 
       const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
-請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳結構化 JSON 辨識報告。
+請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳純 JSON 物件（不要加上任何 Markdown 標記或額外說明文字）。
 若圖片中完全沒有植物（例如只有人物、動物、建築物、食物或純粹物品），請將 isPlant 設為 false 並在 summary 說明原因。
 
-分類規則：
-- climateZone 必須從以下九個選項中擇一：「熱帶雨林氣候」、「熱帶草原／熱帶季風氣候」、「亞熱帶季風氣候」、「地中海型氣候」、「溫帶海洋性氣候」、「溫帶大陸性氣候」、「沙漠與乾燥氣候」、「亞寒帶針葉林氣候」、「高山／亞高山氣候」。
-- nativeRegion 必須從以下六個選項中擇一：「亞洲」、「北美洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
-- difficulty 必須從以下三個選項中擇一：「新手友善」、「中階進階」、「專家挑戰」。`;
+JSON 格式與欄位要求如下：
+{
+  "isPlant": true,
+  "confidence": 92,
+  "commonName": "植物中文名稱",
+  "scientificName": "拉丁學名",
+  "family": "科屬分類（例如：天南星科 龜背芋屬）",
+  "summary": "物種簡介與照片外觀特徵描述",
+  "climateZone": "必須從以下九個選項中擇一：熱帶雨林氣候、熱帶草原／熱帶季風氣候、亞熱帶季風氣候、地中海型氣候、溫帶海洋性氣候、溫帶大陸性氣候、沙漠與乾燥氣候、亞寒帶針葉林氣候、高山／亞高山氣候",
+  "nativeRegion": "必須從以下六個選項中擇一：亞洲、北美洲、中南美洲、非洲、歐洲、大洋洲",
+  "nativeOriginDetail": "原生棲地與地理分布詳細描述",
+  "temperatureRange": "例如：18°C - 30°C",
+  "humidity": "例如：60% - 80%",
+  "difficulty": "必須從以下三個選項中擇一：新手友善、中階進階、專家挑戰",
+  "careGuide": {
+    "light": "光照需求與擺放位置建議",
+    "water": "澆水頻率與給水技巧",
+    "soil": "土壤與介質配方建議",
+    "fertilizer": "施肥週期與修剪繁殖建議",
+    "pests": "常見病蟲害防治與注意事項",
+    "healthObservation": "針對照片中這株植物目前葉片與健康狀態的觀察診斷"
+  }
+}`;
 
-      const payload = {
+      const simplePayload = {
         contents: [
           {
-            role: 'user',
             parts: [
               { text: promptText },
               {
@@ -3029,75 +3048,35 @@ JSON 格式與欄位要求如下：
               }
             ]
           }
-        ],
+        ]
+      };
+
+      const jsonMimePayload = {
+        ...simplePayload,
         generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              isPlant: { type: 'BOOLEAN' },
-              confidence: { type: 'NUMBER' },
-              commonName: { type: 'STRING' },
-              scientificName: { type: 'STRING' },
-              family: { type: 'STRING' },
-              summary: { type: 'STRING' },
-              climateZone: {
-                type: 'STRING',
-                enum: [
-                  '熱帶雨林氣候',
-                  '熱帶草原／熱帶季風氣候',
-                  '亞熱帶季風氣候',
-                  '地中海型氣候',
-                  '溫帶海洋性氣候',
-                  '溫帶大陸性氣候',
-                  '沙漠與乾燥氣候',
-                  '亞寒帶針葉林氣候',
-                  '高山／亞高山氣候'
-                ]
-              },
-              nativeRegion: {
-                type: 'STRING',
-                enum: ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲']
-              },
-              nativeOriginDetail: { type: 'STRING' },
-              temperatureRange: { type: 'STRING' },
-              humidity: { type: 'STRING' },
-              difficulty: {
-                type: 'STRING',
-                enum: ['新手友善', '中階進階', '專家挑戰']
-              },
-              careGuide: {
-                type: 'OBJECT',
-                properties: {
-                  light: { type: 'STRING' },
-                  water: { type: 'STRING' },
-                  soil: { type: 'STRING' },
-                  fertilizer: { type: 'STRING' },
-                  pests: { type: 'STRING' },
-                  healthObservation: { type: 'STRING' }
-                },
-                required: ['light', 'water', 'soil', 'fertilizer', 'pests', 'healthObservation']
-              }
-            },
-            required: [
-              'isPlant', 'confidence', 'commonName', 'scientificName', 'family',
-              'summary', 'climateZone', 'nativeRegion', 'nativeOriginDetail',
-              'temperatureRange', 'humidity', 'difficulty', 'careGuide'
-            ]
-          }
+          responseMimeType: 'application/json'
         }
       };
 
       try {
-        const result = await fetchGeminiWithBackoff(apiUrl, payload);
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('模型未回傳有效的分析內容');
+        let result;
+        try {
+          result = await fetchGeminiWithBackoff(primaryUrl, jsonMimePayload, 1);
+        } catch (firstErr) {
+          try {
+            result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
+          } catch (secondErr) {
+            result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+          }
+        }
 
-        const parsed = JSON.parse(rawText);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = extractJsonObjectFromText(rawText);
+
         loadingOverlay.classList.add('hidden');
         reanalyzeBtn.disabled = false;
 
-        if (!parsed.isPlant) {
+        if (parsed.isPlant === false) {
           notPlantBox.classList.remove('hidden');
           document.getElementById('scanner-not-plant-reason').textContent =
             parsed.summary || '無法在照片中辨識出明確的植物主體，請對準植物葉片或植株重新拍攝。';
@@ -3111,7 +3090,8 @@ JSON 格式與欄位要求如下：
         loadingOverlay.classList.add('hidden');
         reanalyzeBtn.disabled = false;
         placeholder.classList.remove('hidden');
-        showToast('AI 辨識連線暫時異常，請稍後再試', 'error');
+        const reason = err?.message ? `（${err.message.slice(0, 50)}）` : '';
+        showToast(`AI 辨識連線異常，請稍後再試${reason}`, 'error');
       }
     }
 
@@ -3314,91 +3294,63 @@ JSON 格式與欄位要求如下：
       submitBtn.disabled = true;
 
       const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 使用者想要在植物百科中新增以下植物條目：「${rawNames}」。
 ${extraNotes ? `使用者的額外需求與重點提醒：「${extraNotes}」。` : ''}
 
-請針對上述每一種植物（最多 5 種），以繁體中文（台灣習慣用語）產生完整、科學準確且具實用園藝指導價值的百科資料陣列（plants）。
-分類限制：
-- regions 陣列中的每個元素必須從以下六個選項中選擇：「亞洲」、「北美洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
-- climate 必須從以下九個選項中擇一：「熱帶雨林氣候」、「熱帶草原／熱帶季風氣候」、「亞熱帶季風氣候」、「地中海型氣候」、「溫帶海洋性氣候」、「溫帶大陸性氣候」、「沙漠與乾燥氣候」、「亞寒帶針葉林氣候」、「高山／亞高山氣候」。
-- difficulty 必須從以下三個選項中擇一：「新手友善」、「中階進階」、「專家挑戰」。
-- lightShort 與 waterShort 請精簡控制在 12 個中文字以內，適合作為卡片快速標籤。`;
+請針對上述每一種植物（最多 5 種），以繁體中文（台灣習慣用語）回傳純 JSON 物件（不要加上任何 Markdown 標記或額外說明文字），格式如下：
+{
+  "plants": [
+    {
+      "name": "植物中文名稱",
+      "scientific": "拉丁學名",
+      "family": "科屬分類",
+      "regions": ["必須從亞洲、北美洲、中南美洲、非洲、歐洲、大洋洲中選擇"],
+      "climate": "必須從熱帶雨林氣候、熱帶草原／熱帶季風氣候、亞熱帶季風氣候、地中海型氣候、溫帶海洋性氣候、溫帶大陸性氣候、沙漠與乾燥氣候、亞寒帶針葉林氣候、高山／亞高山氣候中擇一",
+      "difficulty": "必須從新手友善、中階進階、專家挑戰中擇一",
+      "lightShort": "12字內光照簡述",
+      "waterShort": "12字內澆水簡述",
+      "temp": "例如：18°C - 28°C",
+      "humidity": "例如：50% - 75%",
+      "desc": "物種簡介與形態特徵",
+      "habitat": "原生棲地與地理分布",
+      "climateDesc": "原生氣候特徵描述",
+      "careLight": "光照需求詳解",
+      "careWater": "澆水技巧詳解",
+      "careSoil": "土壤介質配方",
+      "careFertilizer": "施肥與修剪繁殖",
+      "carePests": "常見病蟲害防治與注意事項"
+    }
+  ]
+}`;
 
-      const payload = {
-        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      const simplePayload = {
+        contents: [{ parts: [{ text: promptText }] }]
+      };
+      const jsonMimePayload = {
+        ...simplePayload,
         generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              plants: {
-                type: 'ARRAY',
-                items: {
-                  type: 'OBJECT',
-                  properties: {
-                    name: { type: 'STRING' },
-                    scientific: { type: 'STRING' },
-                    family: { type: 'STRING' },
-                    regions: {
-                      type: 'ARRAY',
-                      items: {
-                        type: 'STRING',
-                        enum: ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲']
-                      }
-                    },
-                    climate: {
-                      type: 'STRING',
-                      enum: [
-                        '熱帶雨林氣候',
-                        '熱帶草原／熱帶季風氣候',
-                        '亞熱帶季風氣候',
-                        '地中海型氣候',
-                        '溫帶海洋性氣候',
-                        '溫帶大陸性氣候',
-                        '沙漠與乾燥氣候',
-                        '亞寒帶針葉林氣候',
-                        '高山／亞高山氣候'
-                      ]
-                    },
-                    difficulty: {
-                      type: 'STRING',
-                      enum: ['新手友善', '中階進階', '專家挑戰']
-                    },
-                    lightShort: { type: 'STRING' },
-                    waterShort: { type: 'STRING' },
-                    temp: { type: 'STRING' },
-                    humidity: { type: 'STRING' },
-                    desc: { type: 'STRING' },
-                    habitat: { type: 'STRING' },
-                    climateDesc: { type: 'STRING' },
-                    careLight: { type: 'STRING' },
-                    careWater: { type: 'STRING' },
-                    careSoil: { type: 'STRING' },
-                    careFertilizer: { type: 'STRING' },
-                    carePests: { type: 'STRING' }
-                  },
-                  required: [
-                    'name', 'scientific', 'family', 'regions', 'climate', 'difficulty',
-                    'lightShort', 'waterShort', 'temp', 'humidity', 'desc', 'habitat',
-                    'climateDesc', 'careLight', 'careWater', 'careSoil', 'careFertilizer', 'carePests'
-                  ]
-                }
-              }
-            },
-            required: ['plants']
-          }
+          responseMimeType: 'application/json'
         }
       };
 
       try {
-        const result = await fetchGeminiWithBackoff(apiUrl, payload);
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('AI 未回傳有效內容');
+        let result;
+        try {
+          result = await fetchGeminiWithBackoff(primaryUrl, jsonMimePayload, 1);
+        } catch (firstErr) {
+          try {
+            result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
+          } catch (secondErr) {
+            result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
+          }
+        }
 
-        const parsed = JSON.parse(rawText);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = extractJsonObjectFromText(rawText);
         const generatedList = Array.isArray(parsed.plants) ? parsed.plants : [];
 
         if (generatedList.length === 0) {
