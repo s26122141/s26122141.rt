@@ -84,6 +84,22 @@
       from { opacity: 0; transform: scale(0.98); }
       to { opacity: 1; transform: scale(1); }
     }
+
+    /* AI Scanner Line Animation */
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.95; }
+      50% { top: 96%; opacity: 1; }
+      100% { top: 0%; opacity: 0.95; }
+    }
+    .scanner-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #D4A373, #95D5B2, #D4A373, transparent);
+      box-shadow: 0 0 14px 3px rgba(212, 163, 115, 0.75);
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-forest selection:text-parchment">
@@ -108,8 +124,12 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 self-start md:self-center">
-          <button onclick="openFormModal()" class="bg-terracotta hover:bg-terracottaDark text-forest font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm sm:text-base cursor-pointer">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 self-start md:self-center">
+          <button onclick="openScannerModal()" class="bg-terracotta hover:bg-terracottaDark text-forest font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm sm:text-base cursor-pointer ring-2 ring-terracotta/40">
+            <i class="fa-solid fa-camera"></i>
+            <span>拍照辨識植物</span>
+          </button>
+          <button onclick="openFormModal()" class="bg-parchment hover:bg-parchmentDark text-forest font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm sm:text-base cursor-pointer">
             <i class="fa-solid fa-plus"></i>
             <span>新增植物條目</span>
           </button>
@@ -179,10 +199,14 @@
             <select id="filter-climate" class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-white border border-sage/30 rounded-xl text-sm text-ink focus:outline-none focus:border-forest cursor-pointer">
               <option value="全部">氣候帶：全部氣候</option>
               <option value="熱帶雨林氣候">熱帶雨林氣候</option>
+              <option value="熱帶草原／熱帶季風氣候">熱帶草原／熱帶季風氣候</option>
               <option value="亞熱帶季風氣候">亞熱帶季風氣候</option>
               <option value="地中海型氣候">地中海型氣候</option>
+              <option value="溫帶海洋性氣候">溫帶海洋性氣候</option>
               <option value="溫帶大陸性氣候">溫帶大陸性氣候</option>
               <option value="沙漠與乾燥氣候">沙漠與乾燥氣候</option>
+              <option value="亞寒帶針葉林氣候">亞寒帶針葉林氣候</option>
+              <option value="高山／亞高山氣候">高山／亞高山氣候</option>
             </select>
             <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-sage pointer-events-none"></i>
           </div>
@@ -259,8 +283,14 @@
       <div id="detail-banner" class="relative p-6 sm:p-8 text-parchment bg-forest">
         <div class="flex justify-between items-start gap-4">
           <div class="flex items-center gap-4 sm:gap-5">
-            <div id="detail-svg-box" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center shrink-0 p-2">
-              <!-- SVG injected -->
+            <div class="relative group shrink-0">
+              <div id="detail-svg-box" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center overflow-hidden p-1.5">
+                <!-- SVG or Captured Photo injected -->
+              </div>
+              <button type="button" onclick="document.getElementById('detail-cover-upload-input').click()" title="上傳／更新封面照片" class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-terracotta hover:bg-terracottaDark text-forest shadow-md flex items-center justify-center text-xs transition cursor-pointer">
+                <i class="fa-solid fa-camera"></i>
+              </button>
+              <input type="file" id="detail-cover-upload-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleDetailCoverUpload(event)" />
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1.5">
@@ -270,6 +300,16 @@
               </div>
               <h2 id="detail-name" class="text-2xl sm:text-3xl font-bold tracking-tight"></h2>
               <p id="detail-scientific" class="italic text-parchment/80 text-sm sm:text-base font-serif mt-0.5"></p>
+              <div class="flex flex-wrap items-center gap-2 mt-2">
+                <button type="button" onclick="document.getElementById('detail-cover-upload-input').click()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-parchment transition cursor-pointer inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-upload"></i>
+                  <span>上傳／更新封面照片</span>
+                </button>
+                <button type="button" id="detail-restore-svg-btn" onclick="restoreDefaultCoverSvg()" class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-black/25 hover:bg-black/40 text-parchment/85 transition cursor-pointer inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-rotate-left"></i>
+                  <span>還原預設插畫</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -302,10 +342,16 @@
       <!-- Modal Navigation Tabs -->
       <div class="bg-parchmentDark px-6 border-b border-sage/20 flex gap-6 overflow-x-auto text-sm font-medium">
         <button onclick="switchDetailTab('ecology')" id="tab-btn-ecology" class="py-3.5 border-b-2 border-forest text-forest font-bold whitespace-nowrap cursor-pointer">
-          <i class="fa-solid fa-globe mr-1.5"></i>生態分佈與氣候檔案
+          <i class="fa-solid fa-globe mr-1.5"></i>棲地與氣候
         </button>
         <button onclick="switchDetailTab('care')" id="tab-btn-care" class="py-3.5 border-b-2 border-transparent text-muted hover:text-forest whitespace-nowrap cursor-pointer">
           <i class="fa-solid fa-hand-holding-heart mr-1.5"></i>全方位養殖指南
+        </button>
+        <button onclick="switchDetailTab('plantAlbum')" id="tab-btn-plantAlbum" class="py-3.5 border-b-2 border-transparent text-muted hover:text-forest whitespace-nowrap cursor-pointer">
+          <i class="fa-solid fa-book-open mr-1.5"></i>植物相簿 <span id="tab-plant-album-count" class="ml-1 text-xs px-1.5 py-0.2 rounded-full bg-sage/20 text-forest">0</span>
+        </button>
+        <button onclick="switchDetailTab('gallery')" id="tab-btn-gallery" class="py-3.5 border-b-2 border-transparent text-muted hover:text-forest whitespace-nowrap cursor-pointer">
+          <i class="fa-solid fa-images mr-1.5"></i>成長相簿 <span id="tab-gallery-count" class="ml-1 text-xs px-1.5 py-0.2 rounded-full bg-sage/20 text-forest">0</span>
         </button>
         <button onclick="switchDetailTab('notes')" id="tab-btn-notes" class="py-3.5 border-b-2 border-transparent text-muted hover:text-forest whitespace-nowrap cursor-pointer">
           <i class="fa-solid fa-pen-to-square mr-1.5"></i>個人養護筆記
@@ -390,7 +436,103 @@
           </div>
         </div>
 
-        <!-- TAB 3: Personal Cultivation Notes -->
+        <!-- TAB 3A: Plant Album (植物相簿 - 百科物種圖集與特徵標本) -->
+        <div id="tab-content-plantAlbum" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl border border-sage/25 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-forest text-base flex items-center gap-2">
+                  <i class="fa-solid fa-leaf text-sage"></i>
+                  <span id="plant-album-title">植物相簿集</span>
+                </h4>
+                <p class="text-xs text-muted mt-0.5">收錄該植物的標準形態特徵、原生棲地風貌與百科參考照片集。</p>
+              </div>
+              <button type="button" onclick="document.getElementById('plant-album-upload-input').click()" class="px-4 py-2.5 rounded-xl bg-sage hover:bg-forest text-parchment text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer inline-flex items-center justify-center gap-2 shrink-0">
+                <i class="fa-solid fa-plus"></i>
+                <span>新增植物圖集照片</span>
+              </button>
+              <input type="file" id="plant-album-upload-input" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="handlePlantAlbumUpload(event)" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+              <div class="sm:col-span-5">
+                <select id="plant-album-tag-input" class="w-full px-3.5 py-2 bg-parchment/60 border border-sage/30 rounded-xl text-xs sm:text-sm text-ink focus:outline-none focus:border-forest focus:bg-white transition">
+                  <option value="全株形態">標籤：全株形態</option>
+                  <option value="葉片紋理">標籤：葉片紋理</option>
+                  <option value="花果特徵">標籤：花果特徵</option>
+                  <option value="原生棲地">標籤：原生棲地</option>
+                  <option value="園藝造景">標籤：園藝造景</option>
+                </select>
+              </div>
+              <div class="sm:col-span-7">
+                <input
+                  type="text"
+                  id="plant-album-caption-input"
+                  placeholder="選填：輸入照片說明（例如：成熟羽狀裂葉特徵）..."
+                  class="w-full px-3.5 py-2 bg-parchment/60 border border-sage/30 rounded-xl text-xs sm:text-sm text-ink focus:outline-none focus:border-forest focus:bg-white transition"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div id="plant-album-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <!-- Plant album cards injected by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3B: Growth Photo Album (成長相簿) -->
+        <div id="tab-content-gallery" class="hidden space-y-5">
+          <!-- Upload Card -->
+          <div class="bg-white p-5 rounded-2xl border border-sage/25 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-forest text-base flex items-center gap-2">
+                  <i class="fa-solid fa-camera-retro text-terracottaDark"></i>
+                  <span>新增成長紀錄照片</span>
+                </h4>
+                <p class="text-xs text-muted mt-0.5">支援一次選取多張實拍照片，自動標註拍攝紀錄日期並儲存於專屬相簿。</p>
+              </div>
+              <button type="button" onclick="document.getElementById('gallery-multi-upload-input').click()" class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forestLight text-parchment text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer inline-flex items-center justify-center gap-2 shrink-0">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>選擇照片上傳</span>
+              </button>
+              <input type="file" id="gallery-multi-upload-input" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="handleGalleryPhotosUpload(event)" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+              <div class="sm:col-span-8">
+                <input
+                  type="text"
+                  id="gallery-photo-caption-input"
+                  placeholder="選填：輸入這批照片的成長觀察註記（例如：換盆後長出第三片新葉）..."
+                  class="w-full px-3.5 py-2 bg-parchment/60 border border-sage/30 rounded-xl text-xs sm:text-sm text-ink focus:outline-none focus:border-forest focus:bg-white transition"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <input
+                  type="date"
+                  id="gallery-photo-date-input"
+                  class="w-full px-3.5 py-2 bg-parchment/60 border border-sage/30 rounded-xl text-xs sm:text-sm text-ink focus:outline-none focus:border-forest focus:bg-white transition"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Gallery Grid -->
+          <div id="gallery-empty-state" class="bg-white/70 border border-dashed border-sage/30 rounded-2xl p-8 text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-parchmentDark text-sage mx-auto flex items-center justify-center text-lg">
+              <i class="fa-regular fa-images"></i>
+            </div>
+            <h5 class="font-bold text-forest text-sm">尚無成長紀錄照片</h5>
+            <p class="text-xs text-muted max-w-sm mx-auto">點擊上方「選擇照片上傳」，為這株植物留下展葉、開花或換盆的珍貴影像紀錄。</p>
+          </div>
+
+          <div id="gallery-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <!-- Gallery photo cards injected by JS (only Lightbox view & Delete button, no Set as Cover) -->
+          </div>
+        </div>
+
+        <!-- TAB 4: Personal Cultivation Notes -->
         <div id="tab-content-notes" class="hidden space-y-4">
           <div class="bg-white p-5 rounded-2xl border border-sage/20">
             <div class="flex justify-between items-center mb-2">
@@ -482,10 +624,14 @@
             <label class="block font-bold text-forest mb-1">原生氣候帶 *</label>
             <select id="form-climate" class="w-full px-3.5 py-2 bg-white border border-sage/30 rounded-xl focus:outline-none focus:border-forest">
               <option value="熱帶雨林氣候">熱帶雨林氣候</option>
+              <option value="熱帶草原／熱帶季風氣候">熱帶草原／熱帶季風氣候</option>
               <option value="亞熱帶季風氣候">亞熱帶季風氣候</option>
               <option value="地中海型氣候">地中海型氣候</option>
+              <option value="溫帶海洋性氣候">溫帶海洋性氣候</option>
               <option value="溫帶大陸性氣候">溫帶大陸性氣候</option>
               <option value="沙漠與乾燥氣候">沙漠與乾燥氣候</option>
+              <option value="亞寒帶針葉林氣候">亞寒帶針葉林氣候</option>
+              <option value="高山／亞高山氣候">高山／亞高山氣候</option>
             </select>
           </div>
         </div>
@@ -554,13 +700,19 @@
         <!-- Icon Theme Selection -->
         <div>
           <label class="block font-bold text-forest mb-1">圖鑑標本插畫樣式</label>
-          <select id="form-iconType" class="w-full sm:w-1/2 px-3.5 py-2 bg-white border border-sage/30 rounded-xl">
+          <select id="form-iconType" class="w-full sm:w-2/3 px-3.5 py-2 bg-white border border-sage/30 rounded-xl">
             <option value="tropical">熱帶裂葉觀葉類（龜背芋風格）</option>
             <option value="broadleaf">闊葉喬木/灌木類（琴葉榕風格）</option>
             <option value="mediterranean">地中海銀葉/香草類（橄欖/薰衣草風格）</option>
             <option value="succulent">多肉與仙人掌類（金琥/虎尾蘭風格）</option>
             <option value="fern">附生蕨類/空氣鳳梨（鹿角蕨風格）</option>
             <option value="maple">溫帶掌狀葉木本（日本楓樹風格）</option>
+            <option value="floral">草本觀花與灌木花卉類（玫瑰/繡球花/洛神花風格）</option>
+            <option value="vine">藤本與攀緣垂吊類（黃金葛/常春藤風格）</option>
+            <option value="palm">禾草、竹類與棕櫚科（散尾葵/觀音竹風格）</option>
+            <option value="tuber">球根、塊莖與地被觀葉類（彩葉芋/竹芋風格）</option>
+            <option value="conifer">針葉樹與苔蘚類（羅漢松/五葉松/苔球風格）</option>
+            <option value="aquatic">水生與濕地植物類（睡蓮/荷花/銅錢草風格）</option>
           </select>
         </div>
 
@@ -584,6 +736,206 @@
       <div class="flex justify-end gap-2.5">
         <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-white border border-sage/30 text-sm font-medium cursor-pointer">取消</button>
         <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold cursor-pointer">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-size Photo Lightbox Modal (Without "設為封面" functionality) -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target.id==='lightbox-modal') closeLightboxModal()">
+    <div class="modal-enter max-w-3xl w-full bg-parchment rounded-2xl overflow-hidden shadow-2xl border border-sage/30">
+      <div class="bg-forest text-parchment px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <i class="fa-regular fa-calendar text-terracotta"></i>
+          <span id="lightbox-date" class="font-medium"></span>
+        </div>
+        <button type="button" onclick="closeLightboxModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="bg-ink flex items-center justify-center max-h-[68vh] overflow-hidden">
+        <img id="lightbox-img" src="" alt="植物成長照片放大檢視" class="max-h-[68vh] w-auto object-contain" />
+      </div>
+      <div class="p-4 sm:p-5 bg-parchment flex flex-wrap items-center justify-between gap-3">
+        <p id="lightbox-caption" class="text-sm text-ink font-medium"></p>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="lightbox-delete-btn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium transition cursor-pointer inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-trash-can"></i>
+            <span>刪除此照片</span>
+          </button>
+          <button type="button" onclick="closeLightboxModal()" class="px-4 py-2 rounded-xl bg-white hover:bg-parchmentDark border border-sage/30 text-ink text-xs sm:text-sm font-medium transition cursor-pointer">
+            關閉檢視
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: AI Plant Camera & Vision Recognition Lab                     -->
+  <!-- ===================================================================== -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 flex items-start justify-center">
+    <div class="modal-enter bg-parchment w-full max-w-4xl rounded-2xl shadow-2xl border border-sage/30 overflow-hidden my-auto">
+      <div class="bg-forest text-parchment px-6 py-4 flex items-center justify-between border-b-2 border-terracotta">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-terracotta text-forest flex items-center justify-center font-bold">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-bold font-serif">AI 植物拍照辨識實驗室</h3>
+            <p class="text-xs text-parchment/75">即時拍攝或上傳照片，自動鑑定物種、原生氣候與養殖指南</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeScannerModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switch Tabs -->
+      <div class="bg-parchmentDark px-6 pt-3 border-b border-sage/20 flex items-center gap-2">
+        <button type="button" id="scan-mode-upload" onclick="switchScannerInputMode('upload')" class="px-4 py-2.5 rounded-t-xl text-sm font-bold bg-parchment text-forest border-t border-x border-sage/20 cursor-pointer flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>上傳／拖曳照片</span>
+        </button>
+        <button type="button" id="scan-mode-camera" onclick="switchScannerInputMode('camera')" class="px-4 py-2.5 rounded-t-xl text-sm font-medium text-muted hover:text-forest cursor-pointer flex items-center gap-2">
+          <i class="fa-solid fa-video"></i>
+          <span>開啟相機拍攝</span>
+        </button>
+      </div>
+
+      <div class="p-6 max-h-[75vh] overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Image Input / Camera / Preview -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Upload Panel -->
+          <div id="scanner-upload-panel" class="space-y-3">
+            <div id="drop-zone" onclick="document.getElementById('plant-file-input').click()" class="border-2 border-dashed border-sage/40 hover:border-forest bg-white/80 rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[240px]">
+              <div class="w-14 h-14 rounded-2xl bg-forest/10 text-forest flex items-center justify-center text-2xl mb-3">
+                <i class="fa-solid fa-leaf"></i>
+              </div>
+              <p class="font-bold text-forest text-sm sm:text-base">點擊選擇或拖曳植物照片至此</p>
+              <p class="text-xs text-muted mt-1">支援 JPG、PNG、WebP 格式，建議對準清晰葉片或全株</p>
+              <input type="file" id="plant-file-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleFileSelect(event)" />
+            </div>
+            <button type="button" onclick="loadSampleTestImage()" class="w-full py-2.5 px-4 rounded-xl bg-parchmentDark hover:bg-sage/20 text-forest text-xs sm:text-sm font-medium border border-sage/25 transition cursor-pointer flex items-center justify-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles text-terracottaDark"></i>
+              <span>載入範例植物照片進行 AI 測試</span>
+            </button>
+          </div>
+
+          <!-- Camera Panel -->
+          <div id="scanner-camera-panel" class="hidden space-y-3">
+            <div class="relative rounded-2xl overflow-hidden bg-ink aspect-[4/3] flex items-center justify-center">
+              <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+              <canvas id="camera-canvas" class="hidden"></canvas>
+              <div id="camera-error-box" class="hidden p-5 text-center text-parchment space-y-2">
+                <i class="fa-solid fa-video-slash text-2xl text-terracotta"></i>
+                <p id="camera-error-msg" class="text-xs leading-relaxed"></p>
+              </div>
+            </div>
+            <div id="camera-controls" class="flex items-center justify-center gap-3">
+              <button type="button" onclick="toggleCameraFacing()" class="px-3.5 py-2.5 rounded-xl bg-white border border-sage/30 text-ink text-xs sm:text-sm font-medium hover:bg-parchmentDark transition cursor-pointer">
+                <i class="fa-solid fa-camera-rotate mr-1"></i>切換鏡頭
+              </button>
+              <button type="button" onclick="captureCameraPhoto()" class="px-5 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-forest font-bold text-sm shadow-sm transition cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-circle-dot"></i>
+                <span>快門拍照辨識</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Preview Panel -->
+          <div id="scanner-preview-panel" class="hidden space-y-3">
+            <div class="relative rounded-2xl overflow-hidden bg-ink aspect-[4/3] border border-sage/30">
+              <img id="scanner-preview-img" src="" alt="待辨識植物照片" class="w-full h-full object-contain" />
+              <div id="scanner-loading-overlay" class="hidden absolute inset-0 bg-ink/55 backdrop-blur-2xs flex flex-col items-center justify-center text-parchment p-4">
+                <div class="scanner-beam"></div>
+                <i class="fa-solid fa-spinner fa-spin text-2xl text-terracotta mb-2"></i>
+                <p class="text-sm font-bold tracking-wide">AI 植物學家正在比對特徵...</p>
+                <p class="text-xs text-parchment/75 mt-1">分析葉脈紋理、原生棲地與養護條件</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetScannerImage()" class="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-parchmentDark border border-sage/30 text-ink text-xs sm:text-sm font-medium transition cursor-pointer">
+                <i class="fa-solid fa-rotate-left mr-1"></i>重新選取照片
+              </button>
+              <button type="button" id="reanalyze-btn" onclick="analyzeCurrentImage()" class="flex-1 py-2 px-3 rounded-xl bg-forest hover:bg-forestLight text-parchment text-xs sm:text-sm font-bold transition cursor-pointer">
+                <i class="fa-solid fa-magnifying-glass mr-1"></i>重新辨識
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Recognition Report -->
+        <div class="lg:col-span-7">
+          <!-- Placeholder -->
+          <div id="scanner-result-placeholder" class="h-full min-h-[260px] bg-white/70 border border-dashed border-sage/30 rounded-2xl p-6 flex flex-col items-center justify-center text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-parchmentDark text-sage flex items-center justify-center text-xl">
+              <i class="fa-solid fa-microscope"></i>
+            </div>
+            <h4 class="font-bold text-forest text-base">等待植物影像輸入</h4>
+            <p class="text-xs sm:text-sm text-muted max-w-sm">請在左側拍攝或上傳植物照片，系統將自動為您解析物種名稱、原生氣候帶、健康狀態及完整照顧建議。</p>
+          </div>
+
+          <!-- Not a Plant Alert -->
+          <div id="scanner-not-plant-box" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-700 mx-auto flex items-center justify-center text-xl">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 class="font-bold text-rose-900 text-base">未能辨識出明確植物</h4>
+            <p id="scanner-not-plant-reason" class="text-xs sm:text-sm text-rose-800 leading-relaxed"></p>
+          </div>
+
+          <!-- Recognition Result Card -->
+          <div id="scanner-result-card" class="hidden bg-white rounded-2xl border border-sage/25 p-5 space-y-4 shadow-xs">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-sage/15 pb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span id="res-family" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-forest/10 text-forest"></span>
+                  <span id="res-difficulty" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900"></span>
+                  <span id="res-confidence" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+                </div>
+                <h4 id="res-common-name" class="text-xl sm:text-2xl font-bold text-forest"></h4>
+                <p id="res-scientific-name" class="text-xs sm:text-sm italic font-serif text-muted"></p>
+              </div>
+              <button type="button" id="res-view-existing-btn" class="hidden px-3 py-1.5 rounded-xl bg-parchmentDark hover:bg-sage/20 text-forest text-xs font-bold transition cursor-pointer">
+                <i class="fa-solid fa-book-open mr-1"></i>檢視圖鑑現有條目
+              </button>
+            </div>
+
+            <p id="res-summary" class="text-xs sm:text-sm text-ink leading-relaxed"></p>
+
+            <div class="bg-emerald-50/80 border border-emerald-200/80 rounded-xl p-3 text-xs">
+              <span class="font-bold text-forest"><i class="fa-solid fa-heart-pulse text-emerald-600 mr-1"></i>AI 照片健康觀察：</span>
+              <span id="res-health" class="text-ink/90"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-parchment/80 p-3 rounded-xl">
+                <div class="text-muted mb-0.5"><i class="fa-solid fa-earth-asia text-terracottaDark mr-1"></i>原生生長地區</div>
+                <div id="res-region" class="font-bold text-forest text-sm"></div>
+                <div id="res-origin-detail" class="text-muted mt-0.5 line-clamp-2"></div>
+              </div>
+              <div class="bg-parchment/80 p-3 rounded-xl">
+                <div class="text-muted mb-0.5"><i class="fa-solid fa-cloud-sun text-sage mr-1"></i>原生氣候與環境</div>
+                <div id="res-climate" class="font-bold text-forest text-sm"></div>
+                <div id="res-temp-humidity" class="text-muted mt-0.5"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs border-t border-sage/15 pt-3">
+              <div><strong class="text-forest">☀️ 光照建議：</strong><span id="res-care-light" class="text-ink/90"></span></div>
+              <div><strong class="text-forest">💧 澆水頻率：</strong><span id="res-care-water" class="text-ink/90"></span></div>
+              <div><strong class="text-forest">🪴 土壤介質：</strong><span id="res-care-soil" class="text-ink/90"></span></div>
+              <div><strong class="text-forest">🌿 施肥與防治：</strong><span id="res-care-fert-pests" class="text-ink/90"></span></div>
+            </div>
+
+            <div class="pt-2">
+              <button type="button" onclick="saveRecognizedPlantToEncyclopedia()" class="w-full py-3 px-4 rounded-xl bg-forest hover:bg-forestLight text-parchment font-bold text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>一鍵收錄至我的植物百科</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -640,11 +992,77 @@
           <path d="M50 92 L50 58" stroke="#6F4E37" stroke-width="4" stroke-linecap="round"/>
           <path d="M50 14 L57 36 L78 26 L66 46 L86 54 L63 60 L68 74 L50 63 L32 74 L37 60 L14 54 L34 46 L22 26 L43 36 Z" fill="#C8553D"/>
           <path d="M50 20 L50 62 M50 48 L26 30 M50 48 L74 30 M50 54 L20 53 M50 54 L80 53" stroke="#F28F3B" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`,
+      floral: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M50 92 L50 56" stroke="#2D6A4F" stroke-width="4" stroke-linecap="round"/>
+          <path d="M50 74 C36 66, 22 68, 20 78 C30 82, 42 80, 50 76 Z" fill="#40916C"/>
+          <path d="M50 70 C64 62, 78 64, 80 74 C70 78, 58 76, 50 72 Z" fill="#52B788"/>
+          <circle cx="50" cy="38" r="24" fill="#9D8DF1" opacity="0.45"/>
+          <circle cx="38" cy="34" r="11" fill="#7B61FF"/>
+          <circle cx="62" cy="34" r="11" fill="#8E7DBE"/>
+          <circle cx="50" cy="24" r="11" fill="#A594F9"/>
+          <circle cx="42" cy="48" r="11" fill="#8E7DBE"/>
+          <circle cx="58" cy="48" r="11" fill="#7B61FF"/>
+          <circle cx="50" cy="37" r="10" fill="#B8B8FF"/>
+          <circle cx="38" cy="34" r="2.2" fill="#F8F7F2"/>
+          <circle cx="62" cy="34" r="2.2" fill="#F8F7F2"/>
+          <circle cx="50" cy="24" r="2.2" fill="#F8F7F2"/>
+          <circle cx="50" cy="37" r="2.5" fill="#F4A261"/>
+        </svg>`,
+      vine: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M22 14 C48 22, 72 42, 46 64 C28 78, 52 88, 76 92" stroke="#40916C" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <path d="M36 22 C24 16, 16 26, 24 38 C32 46, 40 36, 36 22 Z" fill="#52B788"/>
+          <path d="M56 36 C70 28, 80 38, 72 52 C64 62, 54 50, 56 36 Z" fill="#2D6A4F"/>
+          <path d="M62 42 L68 48" stroke="#D8F3DC" stroke-width="2" stroke-linecap="round"/>
+          <path d="M44 58 C28 54, 20 66, 30 78 C40 86, 48 72, 44 58 Z" fill="#74C69D"/>
+          <path d="M38 64 L32 72" stroke="#1B4332" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M64 78 C76 72, 86 80, 78 90 C70 96, 62 88, 64 78 Z" fill="#40916C"/>
+        </svg>`,
+      palm: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M46 92 C45 72, 44 56, 42 42" stroke="#74A892" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M54 92 C55 72, 56 56, 58 42" stroke="#52796F" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M42 44 C26 32, 16 40, 12 52 M42 44 C28 22, 18 22, 14 30 M44 40 C38 18, 30 12, 26 16" stroke="#2D6A4F" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M58 44 C74 32, 84 40, 88 52 M58 44 C72 22, 82 22, 86 30 M56 40 C62 18, 70 12, 74 16" stroke="#40916C" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M50 48 C48 28, 48 16, 50 10 C52 16, 52 28, 50 48" stroke="#52B788" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M22 36 L18 44 M30 34 L26 42 M78 36 L82 44 M70 34 L74 42" stroke="#74C69D" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      tuber: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M44 92 C42 74, 38 62, 36 52 M56 92 C58 74, 62 62, 64 52" stroke="#84A98C" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M36 22 C20 20, 14 40, 26 62 C34 72, 46 64, 48 48 C50 32, 44 24, 36 22 Z" fill="#2D6A4F"/>
+          <path d="M35 28 C25 28, 22 42, 30 55 C35 62, 42 56, 43 44 Z" fill="#E07A5F"/>
+          <path d="M64 18 C48 20, 44 42, 54 66 C62 78, 78 68, 82 48 C84 30, 76 16, 64 18 Z" fill="#1B4332"/>
+          <path d="M64 25 C54 27, 52 42, 58 58 C64 66, 74 58, 76 44 Z" fill="#F28482"/>
+          <path d="M64 22 L62 62 M63 36 L54 32 M63 46 L73 40" stroke="#F8F7F2" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`,
+      conifer: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M50 88 C50 74, 46 64, 52 52 C56 44, 48 34, 50 24" stroke="#6F4E37" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <ellipse cx="50" cy="86" rx="28" ry="8" fill="#52B788"/>
+          <ellipse cx="50" cy="84" rx="22" ry="5" fill="#74C69D"/>
+          <ellipse cx="50" cy="22" rx="22" ry="9" fill="#1B4332"/>
+          <ellipse cx="34" cy="42" rx="18" ry="8" fill="#2D6A4F"/>
+          <ellipse cx="66" cy="54" rx="18" ry="8" fill="#2D6A4F"/>
+          <ellipse cx="38" cy="66" rx="16" ry="7" fill="#1B4332"/>
+        </svg>`,
+      aquatic: `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M14 78 Q32 73 50 78 T86 78" stroke="#74C69D" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M22 86 Q42 82 62 86 T82 86" stroke="#95D5B2" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M46 72 C24 74, 14 64, 24 56 C32 52, 42 58, 46 64 L36 64 L46 72 Z" fill="#2D6A4F"/>
+          <path d="M54 72 C76 74, 86 64, 76 56 C68 52, 58 58, 54 64 L64 64 L54 72 Z" fill="#40916C"/>
+          <path d="M50 22 C42 34, 42 50, 50 58 C58 50, 58 34, 50 22 Z" fill="#F4978E"/>
+          <path d="M50 58 C36 52, 28 38, 34 28 C42 34, 46 46, 50 58 Z" fill="#F8AD9D"/>
+          <path d="M50 58 C64 52, 72 38, 66 28 C58 34, 54 46, 50 58 Z" fill="#F8AD9D"/>
+          <circle cx="50" cy="46" r="4.5" fill="#F4A261"/>
         </svg>`
     };
 
     // =========================================================================
-    // 2. PRELOADED ENCYCLOPEDIA DATA (9 REPRESENTATIVE SPECIES)
+    // 2. PRELOADED ENCYCLOPEDIA DATA (15 REPRESENTATIVE SPECIES)
     // =========================================================================
     const DEFAULT_PLANTS = [
       {
@@ -837,7 +1255,7 @@
         scientific: 'Dracaena trifasciata',
         family: '天門冬科 龍血樹屬',
         regions: ['非洲'],
-        climate: '沙漠與乾燥氣候',
+        climate: '熱帶草原／熱帶季風氣候',
         difficulty: '新手友善',
         lightShort: '耐陰至全日照皆可',
         waterShort: '極耐旱、月澆1-2次',
@@ -847,12 +1265,173 @@
         isCustom: false,
         desc: '劍狀挺拔的肉質葉片上佈滿深淺交錯的虎斑紋理，具備極強的生命力與空氣淨化能力（夜間也能釋放氧氣），是公認最耐命的室內植物。',
         habitat: '原產於西非奈及利亞至剛果的乾燥岩石草原與熱帶稀樹草原地帶，地下具有強健的橫走根狀莖。',
-        climateDesc: '熱帶乾濕季分明及半乾旱氣候，耐高溫、耐乾旱，對室內低光照環境亦有驚人的適應力。',
+        climateDesc: '熱帶乾濕季分明的熱帶草原／熱帶季風氣候，耐高溫、耐乾旱，對室內低光照環境亦有驚人的適應力。',
         careLight: '適應範圍極廣，從室內微弱散射光到戶外半日照皆能生長，但擺放在明亮散射光處葉片斑紋會最為鮮明立體。',
         careWater: '寧乾勿濕！春夏季約 2-3 週待盆土完全乾透再澆水，冬季低溫期可延長至 4-6 週澆一次。澆水時避開葉叢中心以免積水腐爛。',
         careSoil: '需要排水透氣良好的砂質壤土或仙人掌專用土，避免使用黏重不透氣的田土。',
         careFertilizer: '生長緩慢，對肥料需求極低，春夏季僅需施用 1-2 次稀薄均衡肥即可。地下莖繁殖力強，擠滿花盆時可進行分株換盆。',
         carePests: '極少發生蟲害，唯一天敵是「過度澆水」與「寒流低溫凍傷」（低於 8°C 易發生水浸狀寒害）。'
+      },
+      {
+        id: 'plant-hydrangea',
+        name: '繡球花（八仙花）',
+        scientific: 'Hydrangea macrophylla',
+        family: '繡球花科 繡球屬',
+        regions: ['亞洲'],
+        climate: '亞熱帶季風氣候',
+        difficulty: '中階進階',
+        lightShort: '明亮散射光／半日照',
+        waterShort: '需水量大、早晚澆透',
+        temp: '12°C - 26°C',
+        humidity: '60% - 80%',
+        iconType: 'floral',
+        isCustom: false,
+        desc: '落葉灌木花卉代表，由無數小花聚集成圓潤飽滿的繡球狀花序。最神奇之處在於花色會隨土壤酸鹼度與鋁離子含量變化，酸性土呈夢幻湛藍，中性至鹼性土則呈現柔美粉紅。',
+        habitat: '原產於日本與中國長江流域以南的溫暖山谷與林緣濕潤地帶，喜歡涼爽濕潤且遮蔭適度的環境。',
+        climateDesc: '溫暖濕潤的亞熱帶與溫帶季風氣候，春末夏初梅雨季正是其盛花期，懼怕盛夏午後強光曝曬與乾旱。',
+        careLight: '適合上午柔和日照或全日明亮散射光環境，夏季高溫期務必遮陰 50%，避免花瓣與葉片曬傷萎蔫。',
+        careWater: '「繡球不離水」，葉片蒸散量大，春夏季花期幾乎需每天早晚澆水，盆土保持濕潤但不積水。',
+        careSoil: '偏好疏鬆肥沃、排水良好的腐植質壤土。若想調出藍色花朵，可使用泥炭土搭配硫酸鋁調節微酸性。',
+        careFertilizer: '春季萌芽至現蕾期每 2 週施用一次高磷鉀開花肥；花謝後應及時在花下第二對葉上方修剪，以利明年分枝開花。',
+        carePests: '通風不良時易患白粉病（葉面出現白色粉狀黴層）及紅蜘蛛，花後修剪疏枝可大幅提升通風性。'
+      },
+      {
+        id: 'plant-pothos',
+        name: '黃金葛',
+        scientific: 'Epipremnum aureum',
+        family: '天南星科 麒麟葉屬',
+        regions: ['大洋洲', '亞洲'],
+        climate: '熱帶雨林氣候',
+        difficulty: '新手友善',
+        lightShort: '散射光／耐陰性極強',
+        waterShort: '土乾澆透／亦可水培',
+        temp: '15°C - 32°C',
+        humidity: '50% - 80%',
+        iconType: 'vine',
+        isCustom: false,
+        desc: '心形革質葉片點綴著耀眼金黃色斑紋，莖節具氣生根，既可作為垂吊瀑布盆栽，也能沿著攀爬柱向上生長，同時具備卓越的室內甲醛與空氣淨化能力。',
+        habitat: '原產於法屬玻里尼西亞莫雷阿島及東南亞熱帶雨林，攀附於潮濕樹幹向上延伸，在原生雨林攀高後葉片可長至數十公分並產生裂葉。',
+        climateDesc: '終年高溫潮濕的熱帶雨林氣候，對室內微弱光線與空調環境有著驚人的適應耐受度。',
+        careLight: '極為耐陰，但擺放在明亮散射光處能讓葉片的金黃斑紋更加鮮明；若長期處於陰暗角落，葉色會逐漸轉回純綠。',
+        careWater: '土培時待表土乾燥 2-3 公分後澆透即可；亦可剪取帶氣生根的枝條直接水培，每 1-2 週更換清水並清洗容器。',
+        careSoil: '不挑土壤，一般疏鬆透氣的觀葉植物培養土混合少量珍珠岩即可茂盛生長。',
+        careFertilizer: '春夏季每月施用一次稀釋均衡觀葉液肥。枝條過長時可隨時修剪打頂，促進側芽萌發使株型更飽滿。',
+        carePests: '極少發生病蟲害，僅需注意冬季寒流低於 10°C 時避免置於戶外吹冷風造成葉片黑化凍傷。'
+      },
+      {
+        id: 'plant-areca',
+        name: '散尾葵（黃椰子）',
+        scientific: 'Chrysalidocarpus lutescens',
+        family: '棕櫚科 散尾葵屬',
+        regions: ['非洲'],
+        climate: '熱帶雨林氣候',
+        difficulty: '新手友善',
+        lightShort: '明亮散射光／半日照',
+        waterShort: '保持微濕、常噴葉霧',
+        temp: '18°C - 32°C',
+        humidity: '60% - 85%',
+        iconType: 'palm',
+        isCustom: false,
+        desc: '叢生型常綠灌木狀棕櫚，金黃綠色的細長莖幹成簇生長，優雅弧垂的羽狀複葉宛如鳳凰尾羽般輕盈飄逸，能為室內空間注入濃郁的熱帶度假氛圍。',
+        habitat: '原產於非洲馬達加斯加島的熱帶海岸森林與河岸邊緣，喜溫暖潮濕且陽光充足的環境。',
+        climateDesc: '熱帶雨林與熱帶海洋性氣候，終年溫暖濕潤、雨量充沛且無霜凍威脅。',
+        careLight: '喜歡明亮的間接散射光或柔和晨光，充足光線能讓葉柄呈現迷人的金黃光澤；避免盛夏正午烈日直射以免葉尖焦黃。',
+        careWater: '生長期需水量較多，盆土表面微乾即需澆透，平時可經常向葉片噴灑水霧維持空氣濕度；秋冬減少澆水頻率。',
+        careSoil: '喜愛疏鬆、排水良好且富含腐植質的微酸性砂質壤土，可在培養土中加入 20% 粗砂與樹皮。',
+        careFertilizer: '春夏季每個月施用一次棕櫚專用或均衡觀葉緩釋肥，並適時補充微量元素（如鎂、鐵）預防葉片黃化。',
+        carePests: '空氣過於乾燥或通風不良時易引來紅蜘蛛與介殼蟲，發現葉尖乾枯時可沿葉形斜剪修整。'
+      },
+      {
+        id: 'plant-caladium',
+        name: '彩葉芋',
+        scientific: 'Caladium bicolor',
+        family: '天南星科 彩葉芋屬',
+        regions: ['中南美洲'],
+        climate: '熱帶雨林氣候',
+        difficulty: '中階進階',
+        lightShort: '明亮散射光（忌烈日）',
+        waterShort: '生長期保持土壤微潤',
+        temp: '20°C - 30°C',
+        humidity: '65% - 85%',
+        iconType: 'tuber',
+        isCustom: false,
+        desc: '擁有「植物界調色盤」美譽的球根觀葉植物，心形或箭矢狀的薄紙質葉片上交織著粉紅、緋紅、雪白與翠綠等絢麗斑紋與網狀葉脈，極具藝術觀賞價值。',
+        habitat: '原產於巴西及亞馬遜河流域的熱帶雨林林下與河岸濕地，具有地下塊莖以度過季節性乾旱期。',
+        climateDesc: '高溫高濕的熱帶雨林氣候，具有明顯的春夏季生長期與秋冬低溫休眠特性。',
+        careLight: '需要明亮的散射光才能激發最鮮豔的紅白斑紋；光線太暗葉色會偏綠且葉柄徒長倒伏，強光直射則會灼傷薄嫩葉片。',
+        careWater: '春夏展葉期需保持盆土均勻微濕，切忌乾旱失水；秋季氣溫降至 18°C 以下葉片開始自然枯黃進入休眠時，應逐步斷水。',
+        careSoil: '需要極為疏鬆透氣、保水又排水的腐植質介質（泥炭土 ＋ 珍珠岩 ＋ 細樹皮）。',
+        careFertilizer: '春夏生長期每 2-3 週施用一次稀釋均衡液肥。冬季葉片全枯後，可將地下塊莖留盆置於溫暖乾燥處，待隔年春季回暖再重新澆水喚醒。',
+        carePests: '塊莖在冬季休眠期若土壤過濕極易腐爛；生長期需注意防範紅蜘蛛與蝸牛啃食嫩葉。'
+      },
+      {
+        id: 'plant-podocarpus',
+        name: '羅漢松（小葉羅漢松）',
+        scientific: 'Podocarpus macrophyllus',
+        family: '羅漢松科 羅漢松屬',
+        regions: ['亞洲'],
+        climate: '亞熱帶季風氣候',
+        difficulty: '新手友善',
+        lightShort: '全日照至半日照皆宜',
+        waterShort: '見乾見濕、耐旱怕澇',
+        temp: '5°C - 32°C',
+        humidity: '45% - 75%',
+        iconType: 'conifer',
+        isCustom: false,
+        desc: '常綠針葉喬木與東方盆景藝術的經典樹種，深綠色線狀披針形葉片四季常青、蒼勁古雅，秋季結出宛如身披紅袍的羅漢果實（肉質花托），寓意長壽吉祥。',
+        habitat: '原產於日本、中國南部及台灣低海拔闊葉林與山坡地帶，適應力強健，常與苔球或山石搭配成精緻盆景。',
+        climateDesc: '溫暖濕潤的亞熱帶與暖溫帶季風氣候，兼具耐半陰、抗風與一定程度的耐寒特性。',
+        careLight: '喜陽光充足的戶外陽台或庭園環境，亦能耐受室內明亮半日照；充足光照可使新芽節間緊湊、葉色濃綠油亮。',
+        careWater: '耐旱能力佳但怕盆土長期積水，原則上等盆土表面乾透後再一次澆透，夏季高溫期可視盆土乾燥速度每日澆水。',
+        careSoil: '偏好排水透氣良好、微酸性的砂質壤土或盆景專用赤玉土混合桐生砂配方。',
+        careFertilizer: '春秋季生長期各施用一次有機緩釋肥即可。定期摘心與修剪過長枝條可維持優美的雲片樹形。',
+        carePests: '通風不良時偶有介殼蟲或新芽蚜蟲，保持戶外通風日照與定期修剪疏枝即可保持強健。'
+      },
+      {
+        id: 'plant-waterlily',
+        name: '睡蓮（子午蓮）',
+        scientific: 'Nymphaea tetragona',
+        family: '睡蓮科 睡蓮屬',
+        regions: ['亞洲', '歐洲', '非洲'],
+        climate: '溫帶大陸性氣候',
+        difficulty: '新手友善',
+        lightShort: '全日照（每日6小時以上）',
+        waterShort: '挺水／浮葉水生栽培',
+        temp: '10°C - 32°C',
+        humidity: '60% - 90%',
+        iconType: 'aquatic',
+        isCustom: false,
+        desc: '最具代表性的浮葉型水生植物，圓形帶缺刻的翠綠葉片優雅漂浮於水面，花朵隨日出綻放、傍晚閉合因而得名「睡蓮」，為水景庭園與陽台水缽帶來靜謐禪意。',
+        habitat: '廣泛分佈於歐亞大陸及世界各地的淡水池塘、湖泊與水流平緩的濕地沼澤，根莖固著於水底淤泥中。',
+        climateDesc: '適應範圍橫跨溫帶至亞熱帶水域氣候，分為耐寒睡蓮（冬季水下根莖休眠）與熱帶睡蓮兩大品系。',
+        careLight: '極度喜光水生植物！每天至少需要 5-6 小時以上的直接日照才能順利分化花芽並持續開花，光線不足只長葉不開花。',
+        careWater: '採用水盆或池塘栽培，水深保持在根莖上方 15-30 公分為宜。夏季水分蒸發快需定期補充靜置除氯的清水。',
+        careSoil: '需使用黏性較高、不易懸浮混濁的田土、塘泥或水生植物專用荷花泥，將根莖栽種於小盆後再沉入大水缸中。',
+        careFertilizer: '春夏季開花期每隔 3-4 週將水生植物專用緩釋肥棒塞入泥土深處，切勿直接撒入水中以免優養化滋生青苔藻類。',
+        carePests: '夏季高溫易有蚜蟲啃食浮葉或水螺咬傷嫩芽，可在水缸中飼養幾隻孔雀魚或大肚魚，既能防蚊又能維持水生態平衡。'
+      },
+      {
+        id: 'plant-rhododendron',
+        name: '玉山杜鵑（高山杜鵑）',
+        scientific: 'Rhododendron pseudochrysanthum',
+        family: '杜鵑花科 杜鵑花屬',
+        regions: ['亞洲'],
+        climate: '高山／亞高山氣候',
+        difficulty: '專家挑戰',
+        lightShort: '充足日照／冷涼通風',
+        waterShort: '保持濕潤、忌積水高溫',
+        temp: '2°C - 20°C',
+        humidity: '65% - 85%',
+        iconType: 'floral',
+        isCustom: false,
+        desc: '台灣特有種高山常綠灌木，革質厚實的長橢圓形葉片邊緣反捲以抵禦高山強風與低溫；每年春末夏初花苞由桃紅漸轉為純白粉暈，在雲霧繚繞的高山稜線綻放出壯麗花海。',
+        habitat: '原產於台灣海拔 2500 至 3900 公尺的亞高山針葉林緣、岩屑地與高山箭竹草原交界帶，根系淺而細密，與菌根菌共生以吸收貧瘠酸性岩層養分。',
+        climateDesc: '終年低溫冷涼、日夜溫差極大、紫外線強烈且午後常有雲霧籠罩的高山／亞高山氣候，冬季能耐受積雪與零下低溫，但極懼怕平地夏季悶熱高溫。',
+        careLight: '喜冷涼環境下的充足日照或明亮散射光。若在低海拔培育，春夏秋三季需放置於涼爽通風並遮陰 40%-50% 的位置，避免烈日與熱輻射。',
+        careWater: '根系極細且不耐乾旱，需使用不含石灰質的微酸性軟水（雨水或過濾水）保持介質均勻濕潤，但盆底絕對不可積水以免爛根。',
+        careSoil: '必須使用疏鬆透氣、排水極佳的強酸性介質（pH 4.5-5.5），推薦鹿沼土 5 份 ＋ 泥炭苔 3 份 ＋ 松樹皮 2 份混合。',
+        careFertilizer: '生長緩慢且根系對鹽分極為敏感，僅在春季花後施用極稀薄的杜鵑花專用酸性液肥（濃度減半），夏季高溫休眠期嚴禁施肥。',
+        carePests: '平地栽培最大挑戰為夏季高溫引發的根腐病與葉枯病，以及通風不良時出現的軍配蟲（葉背出現黑褐色排泄物斑點）。'
       }
     ];
 
@@ -872,6 +1451,22 @@
         const savedPlants = localStorage.getItem(STORAGE_KEY_PLANTS);
         if (savedPlants) {
           plants = JSON.parse(savedPlants);
+          // Merge any newly added default species & sync corrected native climate classifications
+          let hasUpdates = false;
+          DEFAULT_PLANTS.forEach(defPlant => {
+            const existingIdx = plants.findIndex(p => p.id === defPlant.id);
+            if (existingIdx === -1) {
+              plants.push({ ...defPlant });
+              hasUpdates = true;
+            } else if (!plants[existingIdx].isCustom && plants[existingIdx].climate !== defPlant.climate) {
+              plants[existingIdx].climate = defPlant.climate;
+              plants[existingIdx].climateDesc = defPlant.climateDesc;
+              hasUpdates = true;
+            }
+          });
+          if (hasUpdates) {
+            savePlantsToStorage();
+          }
         } else {
           plants = [...DEFAULT_PLANTS];
           savePlantsToStorage();
@@ -944,12 +1539,16 @@
       emptyState.classList.add('hidden');
       grid.innerHTML = filtered.map(plant => {
         const hasNote = personalNotes[plant.id] && personalNotes[plant.id].trim().length > 0;
+        const galleryCount = Array.isArray(plant.gallery) ? plant.gallery.length : 0;
         const difficultyColor =
           plant.difficulty === '新手友善' ? 'bg-emerald-100 text-emerald-800' :
           plant.difficulty === '中階進階' ? 'bg-amber-100 text-amber-800' :
           'bg-rose-100 text-rose-800';
 
         const svgMarkup = PLANT_SVGS[plant.iconType] || PLANT_SVGS.tropical;
+        const visualMarkup = plant.photoDataUrl
+          ? `<img src="${plant.photoDataUrl}" alt="${escapeHTML(plant.name)}" class="w-full h-full object-cover rounded-xl border border-white/60 shadow-xs" />`
+          : svgMarkup;
 
         return `
           <article onclick="openDetailModal('${plant.id}')" class="plant-card bg-white rounded-2xl border border-sage/20 overflow-hidden flex flex-col cursor-pointer group">
@@ -961,14 +1560,15 @@
                     ${plant.difficulty}
                   </span>
                   ${hasNote ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-terracotta/25 text-forest" title="已記錄個人養護筆記"><i class="fa-solid fa-bookmark mr-1"></i>筆記</span>` : ''}
-                  ${plant.isCustom ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-forest text-parchment">自訂</span>` : ''}
+                  ${galleryCount > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage/20 text-forest" title="相簿照片數量"><i class="fa-regular fa-images mr-1"></i>${galleryCount}</span>` : ''}
+                  ${plant.photoDataUrl ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage text-parchment"><i class="fa-solid fa-camera mr-1"></i>實拍</span>` : (plant.isCustom ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-forest text-parchment">自訂</span>` : '')}
                 </div>
                 <h3 class="text-xl font-bold text-forest group-hover:text-forestLight transition line-clamp-1">${escapeHTML(plant.name)}</h3>
                 <p class="text-xs italic font-serif text-muted mt-0.5 line-clamp-1">${escapeHTML(plant.scientific)}</p>
               </div>
 
               <div class="w-24 h-24 shrink-0 transform group-hover:scale-105 transition duration-300 drop-shadow-xs">
-                ${svgMarkup}
+                ${visualMarkup}
               </div>
             </div>
 
@@ -1026,10 +1626,14 @@
       // Climate Distribution Bar
       const climateColors = {
         '熱帶雨林氣候': '#2D6A4F',
+        '熱帶草原／熱帶季風氣候': '#95D5B2',
         '亞熱帶季風氣候': '#52B788',
         '地中海型氣候': '#D4A373',
+        '溫帶海洋性氣候': '#4EA8DE',
         '溫帶大陸性氣候': '#E07A5F',
-        '沙漠與乾燥氣候': '#F4A261'
+        '沙漠與乾燥氣候': '#F4A261',
+        '亞寒帶針葉林氣候': '#5E6472',
+        '高山／亞高山氣候': '#9D8DF1'
       };
 
       const counts = {};
@@ -1073,7 +1677,15 @@
       currentDetailPlantId = plantId;
 
       // Populate Header
-      document.getElementById('detail-svg-box').innerHTML = PLANT_SVGS[plant.iconType] || PLANT_SVGS.tropical;
+      const detailBox = document.getElementById('detail-svg-box');
+      const restoreSvgBtn = document.getElementById('detail-restore-svg-btn');
+      if (plant.photoDataUrl) {
+        detailBox.innerHTML = `<img src="${plant.photoDataUrl}" alt="${escapeHTML(plant.name)}" class="w-full h-full object-cover rounded-xl" />`;
+        restoreSvgBtn.classList.remove('hidden');
+      } else {
+        detailBox.innerHTML = PLANT_SVGS[plant.iconType] || PLANT_SVGS.tropical;
+        restoreSvgBtn.classList.add('hidden');
+      }
       document.getElementById('detail-name').textContent = plant.name;
       document.getElementById('detail-scientific').textContent = plant.scientific;
       document.getElementById('detail-family').textContent = plant.family;
@@ -1115,7 +1727,18 @@
       document.getElementById('detail-care-fertilizer').textContent = plant.careFertilizer;
       document.getElementById('detail-care-pests').textContent = plant.carePests || '保持環境通風與適度光照，定期檢查葉背即可有效預防常見病蟲害。';
 
-      // Tab 3: Personal Note
+      // Tab 3A: Plant Album (植物相簿集)
+      document.getElementById('plant-album-title').textContent = `${plant.name}｜植物相簿集`;
+      document.getElementById('plant-album-caption-input').value = '';
+      renderDetailPlantAlbum(plant);
+
+      // Tab 3B: Growth Photo Album
+      const todayStr = new Date().toISOString().split('T')[0];
+      document.getElementById('gallery-photo-date-input').value = todayStr;
+      document.getElementById('gallery-photo-caption-input').value = '';
+      renderDetailGallery(plant);
+
+      // Tab 4: Personal Note
       document.getElementById('personal-note-input').value = personalNotes[plantId] || '';
       document.getElementById('note-saved-indicator').textContent = personalNotes[plantId] ? '已載入本機筆記' : '';
 
@@ -1146,7 +1769,7 @@
     }
 
     function switchDetailTab(tabName) {
-      const tabs = ['ecology', 'care', 'notes'];
+      const tabs = ['ecology', 'care', 'plantAlbum', 'gallery', 'notes'];
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const content = document.getElementById(`tab-content-${t}`);
@@ -1160,6 +1783,374 @@
           content.classList.add('hidden');
         }
       });
+    }
+
+    // =========================================================================
+    // 5A. PLANT ALBUM (植物相簿集 - 官方標本圖集 + 自訂百科圖庫)
+    // =========================================================================
+    function buildDefaultPlantAlbumItems(plant) {
+      const items = [
+        {
+          id: `sys-svg-${plant.id}`,
+          isSystemSvg: true,
+          svgMarkup: PLANT_SVGS[plant.iconType] || PLANT_SVGS.tropical,
+          tag: '植物標本插畫',
+          caption: `${plant.name}（${plant.scientific}）標準形態圖鑑`
+        }
+      ];
+      if (plant.photoDataUrl) {
+        items.unshift({
+          id: `sys-cover-${plant.id}`,
+          isSystemCover: true,
+          dataUrl: plant.photoDataUrl,
+          tag: '封面實拍',
+          caption: `${plant.name} 代表實拍影像`
+        });
+      }
+      return items;
+    }
+
+    function renderDetailPlantAlbum(plant) {
+      const customAlbum = Array.isArray(plant.plantAlbum) ? plant.plantAlbum : [];
+      const defaultItems = buildDefaultPlantAlbumItems(plant);
+      const allItems = [...customAlbum, ...defaultItems];
+
+      document.getElementById('tab-plant-album-count').textContent = allItems.length;
+      const gridEl = document.getElementById('plant-album-grid');
+
+      gridEl.innerHTML = allItems.map(item => {
+        if (item.isSystemSvg) {
+          return `
+            <div class="group bg-white rounded-2xl border border-sage/20 overflow-hidden shadow-2xs flex flex-col">
+              <div class="relative aspect-square bg-gradient-to-br from-parchmentDark via-parchment to-sageLight/20 p-6 flex items-center justify-center">
+                <div class="w-4/5 h-4/5 drop-shadow-xs">${item.svgMarkup}</div>
+                <span class="absolute top-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-forest/85 text-parchment">
+                  ${escapeHTML(item.tag)}
+                </span>
+              </div>
+              <div class="p-3 flex-grow flex flex-col justify-between">
+                <p class="text-xs text-ink font-medium line-clamp-2">${escapeHTML(item.caption)}</p>
+                <div class="mt-2 text-[11px] text-sage font-medium">圖鑑內建標本</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const isCustomPhoto = !item.isSystemCover;
+        return `
+          <div class="group bg-white rounded-2xl border border-sage/20 overflow-hidden shadow-2xs flex flex-col">
+            <div class="relative aspect-square bg-parchmentDark overflow-hidden cursor-pointer" onclick="openPlantAlbumLightbox('${item.id}')">
+              <img src="${item.dataUrl}" alt="${escapeHTML(item.caption || plant.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <span class="absolute top-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-forest/85 text-parchment">
+                ${escapeHTML(item.tag || '形態特徵')}
+              </span>
+              <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center">
+                <span class="opacity-0 group-hover:opacity-100 transition bg-black/60 text-parchment text-xs px-2.5 py-1 rounded-full">
+                  <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>檢視大圖
+                </span>
+              </div>
+            </div>
+            <div class="p-3 flex-grow flex flex-col justify-between gap-2">
+              <p class="text-xs text-ink font-medium line-clamp-2">${escapeHTML(item.caption || plant.name)}</p>
+              ${isCustomPhoto ? `
+                <div class="pt-1.5 border-t border-sage/10 flex justify-end">
+                  <button type="button" onclick="deletePlantAlbumPhoto('${item.id}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium transition cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>刪除</span>
+                  </button>
+                </div>
+              ` : `<div class="text-[11px] text-sage font-medium">封面主圖同步</div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handlePlantAlbumUpload(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (files.length === 0 || !currentDetailPlantId) return;
+
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant) return;
+
+      if (!Array.isArray(plant.plantAlbum)) {
+        plant.plantAlbum = [];
+      }
+
+      const tagInput = document.getElementById('plant-album-tag-input');
+      const captionInput = document.getElementById('plant-album-caption-input');
+      const selectedTag = tagInput.value || '全株形態';
+      const customCaption = captionInput.value.trim();
+
+      let uploadedCount = 0;
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageToDataUrl(file, 900, 0.82);
+          plant.plantAlbum.unshift({
+            id: `palbum-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            dataUrl,
+            tag: selectedTag,
+            caption: customCaption || `${plant.name} - ${selectedTag}`
+          });
+          uploadedCount++;
+        } catch (e) {
+          // Skip invalid file
+        }
+      }
+
+      if (uploadedCount > 0) {
+        captionInput.value = '';
+        savePlantsToStorage();
+        renderDetailPlantAlbum(plant);
+        showToast(`已新增 ${uploadedCount} 張照片至「${plant.name}」植物相簿集！`);
+      } else {
+        showToast('未能上傳任何有效圖片，請選擇 JPG 或 PNG 檔案', 'error');
+      }
+    }
+
+    function openPlantAlbumLightbox(itemId) {
+      if (!currentDetailPlantId) return;
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant) return;
+
+      const customAlbum = Array.isArray(plant.plantAlbum) ? plant.plantAlbum : [];
+      const defaultItems = buildDefaultPlantAlbumItems(plant);
+      const item = [...customAlbum, ...defaultItems].find(x => x.id === itemId);
+      if (!item || !item.dataUrl) return;
+
+      document.getElementById('lightbox-img').src = item.dataUrl;
+      document.getElementById('lightbox-date').textContent = item.tag || '植物相簿集';
+      document.getElementById('lightbox-caption').textContent = item.caption || plant.name;
+
+      const deleteBtn = document.getElementById('lightbox-delete-btn');
+      if (item.isSystemCover) {
+        deleteBtn.classList.add('hidden');
+      } else {
+        deleteBtn.classList.remove('hidden');
+        deleteBtn.onclick = () => {
+          closeLightboxModal();
+          deletePlantAlbumPhoto(item.id);
+        };
+      }
+
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function deletePlantAlbumPhoto(itemId) {
+      if (!currentDetailPlantId) return;
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant || !Array.isArray(plant.plantAlbum)) return;
+
+      plant.plantAlbum = plant.plantAlbum.filter(item => item.id !== itemId);
+      savePlantsToStorage();
+      renderDetailPlantAlbum(plant);
+      showToast('已從植物相簿集移除該張照片');
+    }
+
+    // =========================================================================
+    // 5B. PLANT DETAIL COVER UPLOAD & GROWTH ALBUM (NO "設為封面" IN ALBUM)
+    // =========================================================================
+    function compressImageToDataUrl(file, maxDim = 900, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('不支援的圖片格式'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error('圖片載入失敗'));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('檔案讀取失敗'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleDetailCoverUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file || !currentDetailPlantId) return;
+
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant) return;
+
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 800, 0.84);
+        plant.photoDataUrl = dataUrl;
+        savePlantsToStorage();
+        renderGrid();
+        openDetailModal(plant.id);
+        showToast(`已更新「${plant.name}」的封面照片`);
+      } catch (err) {
+        showToast('封面照片上傳失敗，請確認檔案格式', 'error');
+      }
+    }
+
+    function restoreDefaultCoverSvg() {
+      if (!currentDetailPlantId) return;
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant) return;
+
+      plant.photoDataUrl = null;
+      savePlantsToStorage();
+      renderGrid();
+      openDetailModal(plant.id);
+      showToast('已還原為預設植物標本插畫');
+    }
+
+    async function handleGalleryPhotosUpload(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (files.length === 0 || !currentDetailPlantId) return;
+
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant) return;
+
+      if (!Array.isArray(plant.gallery)) {
+        plant.gallery = [];
+      }
+
+      const captionInput = document.getElementById('gallery-photo-caption-input');
+      const dateInput = document.getElementById('gallery-photo-date-input');
+      const customCaption = captionInput.value.trim();
+      const rawDate = dateInput.value || new Date().toISOString().split('T')[0];
+      const formattedDate = rawDate.replace(/-/g, '/');
+
+      let uploadedCount = 0;
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageToDataUrl(file, 900, 0.8);
+          plant.gallery.unshift({
+            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            dataUrl,
+            date: formattedDate,
+            caption: customCaption || '成長紀錄照片'
+          });
+          uploadedCount++;
+        } catch (e) {
+          // Skip invalid file
+        }
+      }
+
+      if (uploadedCount > 0) {
+        captionInput.value = '';
+        savePlantsToStorage();
+        renderDetailGallery(plant);
+        renderGrid();
+        showToast(`成功上傳 ${uploadedCount} 張成長紀錄照片！`);
+      } else {
+        showToast('未能上傳任何有效圖片，請選擇 JPG 或 PNG 檔案', 'error');
+      }
+    }
+
+    function renderDetailGallery(plant) {
+      const gallery = Array.isArray(plant.gallery) ? plant.gallery : [];
+      document.getElementById('tab-gallery-count').textContent = gallery.length;
+
+      const emptyEl = document.getElementById('gallery-empty-state');
+      const gridEl = document.getElementById('gallery-photos-grid');
+
+      if (gallery.length === 0) {
+        emptyEl.classList.remove('hidden');
+        gridEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      gridEl.innerHTML = gallery.map(photo => `
+        <div class="group bg-white rounded-2xl border border-sage/20 overflow-hidden shadow-2xs flex flex-col">
+          <div class="relative aspect-square bg-parchmentDark overflow-hidden cursor-pointer" onclick="openLightboxModal('${photo.id}')">
+            <img src="${photo.dataUrl}" alt="${escapeHTML(photo.caption || plant.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition flex items-center justify-center">
+              <span class="opacity-0 group-hover:opacity-100 transition bg-black/60 text-parchment text-xs px-2.5 py-1 rounded-full">
+                <i class="fa-solid fa-magnifying-glass-plus mr-1"></i>檢視大圖
+              </span>
+            </div>
+          </div>
+          <div class="p-3 flex-grow flex flex-col justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-sage font-medium flex items-center gap-1">
+                <i class="fa-regular fa-calendar"></i>
+                <span>${escapeHTML(photo.date || '')}</span>
+              </div>
+              <p class="text-xs text-ink font-medium line-clamp-2 mt-0.5">${escapeHTML(photo.caption || '成長紀錄照片')}</p>
+            </div>
+            <div class="pt-1.5 border-t border-sage/10 flex justify-end">
+              <button type="button" onclick="deleteGalleryPhoto('${photo.id}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium transition cursor-pointer inline-flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>刪除</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openLightboxModal(photoId) {
+      if (!currentDetailPlantId) return;
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant || !Array.isArray(plant.gallery)) return;
+
+      const photo = plant.gallery.find(item => item.id === photoId);
+      if (!photo) return;
+
+      document.getElementById('lightbox-img').src = photo.dataUrl;
+      document.getElementById('lightbox-date').textContent = photo.date || '';
+      document.getElementById('lightbox-caption').textContent = photo.caption || '成長紀錄照片';
+
+      const deleteBtn = document.getElementById('lightbox-delete-btn');
+      deleteBtn.classList.remove('hidden');
+      deleteBtn.onclick = () => {
+        closeLightboxModal();
+        deleteGalleryPhoto(photo.id);
+      };
+
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeLightboxModal() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    }
+
+    function deleteGalleryPhoto(photoId) {
+      if (!currentDetailPlantId) return;
+      const plant = plants.find(p => p.id === currentDetailPlantId);
+      if (!plant || !Array.isArray(plant.gallery)) return;
+
+      plant.gallery = plant.gallery.filter(item => item.id !== photoId);
+      savePlantsToStorage();
+      renderDetailGallery(plant);
+      renderGrid();
+      showToast('已從成長相簿移除該張照片');
+    }
+
+    function formatTodayDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}/${m}/${d}`;
     }
 
     function savePersonalNote() {
@@ -1263,6 +2254,9 @@
         careFertilizer: document.getElementById('form-careFertilizer').value.trim(),
         carePests: document.getElementById('form-carePests').value.trim(),
         iconType: document.getElementById('form-iconType').value,
+        photoDataUrl: existingPlant ? existingPlant.photoDataUrl : null,
+        plantAlbum: existingPlant && Array.isArray(existingPlant.plantAlbum) ? existingPlant.plantAlbum : [],
+        gallery: existingPlant && Array.isArray(existingPlant.gallery) ? existingPlant.gallery : [],
         isCustom: existingPlant ? existingPlant.isCustom : true
       };
 
@@ -1380,8 +2374,12 @@
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!document.getElementById('confirm-modal').classList.contains('hidden')) {
+        if (!document.getElementById('lightbox-modal').classList.contains('hidden')) {
+          closeLightboxModal();
+        } else if (!document.getElementById('confirm-modal').classList.contains('hidden')) {
           closeConfirmModal();
+        } else if (!document.getElementById('scanner-modal').classList.contains('hidden')) {
+          closeScannerModal();
         } else if (!document.getElementById('form-modal').classList.contains('hidden')) {
           closeFormModal();
         } else if (!document.getElementById('detail-modal').classList.contains('hidden')) {
@@ -1389,6 +2387,597 @@
         }
       }
     });
+
+    // =========================================================================
+    // 8. AI PLANT CAMERA & GEMINI VISION RECOGNITION LAB
+    // =========================================================================
+    let cameraStream = null;
+    let cameraFacingMode = 'environment';
+    let currentImageBase64 = null;
+    let currentImageMimeType = 'image/jpeg';
+    let currentImageDataUrl = null;
+    let lastRecognizedPlantData = null;
+
+    function openScannerModal() {
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      switchScannerInputMode('upload');
+    }
+
+    function closeScannerModal() {
+      stopCameraStream();
+      document.getElementById('scanner-modal').classList.add('hidden');
+      if (!currentDetailPlantId && document.getElementById('form-modal').classList.contains('hidden')) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function switchScannerInputMode(mode) {
+      const uploadBtn = document.getElementById('scan-mode-upload');
+      const cameraBtn = document.getElementById('scan-mode-camera');
+      const uploadPanel = document.getElementById('scanner-upload-panel');
+      const cameraPanel = document.getElementById('scanner-camera-panel');
+      const previewPanel = document.getElementById('scanner-preview-panel');
+
+      if (mode === 'camera') {
+        cameraBtn.className = 'px-4 py-2.5 rounded-t-xl text-sm font-bold bg-parchment text-forest border-t border-x border-sage/20 cursor-pointer flex items-center gap-2';
+        uploadBtn.className = 'px-4 py-2.5 rounded-t-xl text-sm font-medium text-muted hover:text-forest cursor-pointer flex items-center gap-2';
+        uploadPanel.classList.add('hidden');
+        previewPanel.classList.add('hidden');
+        cameraPanel.classList.remove('hidden');
+        startCameraStream();
+      } else {
+        uploadBtn.className = 'px-4 py-2.5 rounded-t-xl text-sm font-bold bg-parchment text-forest border-t border-x border-sage/20 cursor-pointer flex items-center gap-2';
+        cameraBtn.className = 'px-4 py-2.5 rounded-t-xl text-sm font-medium text-muted hover:text-forest cursor-pointer flex items-center gap-2';
+        stopCameraStream();
+        cameraPanel.classList.add('hidden');
+        if (currentImageDataUrl) {
+          uploadPanel.classList.add('hidden');
+          previewPanel.classList.remove('hidden');
+        } else {
+          previewPanel.classList.add('hidden');
+          uploadPanel.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const videoEl = document.getElementById('camera-video');
+      const errorBox = document.getElementById('camera-error-box');
+      const controlsBox = document.getElementById('camera-controls');
+
+      errorBox.classList.add('hidden');
+      videoEl.classList.remove('hidden');
+      controlsBox.classList.remove('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        videoEl.classList.add('hidden');
+        controlsBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('camera-error-msg').textContent = '您的瀏覽器或目前環境不支援相機擷取，請切換至「上傳／拖曳照片」。';
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: cameraFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        videoEl.srcObject = cameraStream;
+      } catch (err) {
+        videoEl.classList.add('hidden');
+        controlsBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('camera-error-msg').textContent = '無法啟動相機（可能未授權或找不到鏡頭裝置），請允許相機權限或改用照片上傳。';
+      }
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+    }
+
+    function toggleCameraFacing() {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      startCameraStream();
+    }
+
+    function captureCameraPhoto() {
+      const videoEl = document.getElementById('camera-video');
+      const canvasEl = document.getElementById('camera-canvas');
+      if (!videoEl.videoWidth) {
+        showToast('相機畫面尚未就緒，請稍候再試', 'error');
+        return;
+      }
+
+      const maxDim = 900;
+      let w = videoEl.videoWidth;
+      let h = videoEl.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+
+      canvasEl.width = w;
+      canvasEl.height = h;
+      const ctx = canvasEl.getContext('2d');
+      ctx.drawImage(videoEl, 0, 0, w, h);
+
+      const dataUrl = canvasEl.toDataURL('image/jpeg', 0.85);
+      stopCameraStream();
+      setScannerImageAndAnalyze(dataUrl, 'image/jpeg');
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      processImageFile(file);
+    }
+
+    function processImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('請上傳有效的圖片檔案（JPG / PNG / WebP）', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          setScannerImageAndAnalyze(compressedDataUrl, 'image/jpeg');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Drag & Drop support
+    const dropZoneEl = document.getElementById('drop-zone');
+    if (dropZoneEl) {
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZoneEl.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          dropZoneEl.classList.add('border-forest', 'bg-sageLight/15');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZoneEl.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          dropZoneEl.classList.remove('border-forest', 'bg-sageLight/15');
+        });
+      });
+      dropZoneEl.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) {
+          processImageFile(files[0]);
+        }
+      });
+    }
+
+    function loadSampleTestImage() {
+      // Generate a realistic botanical leaf photograph-style canvas for instant demo testing
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+
+      // Warm sunlit wooden/parchment studio background
+      const bgGrad = ctx.createLinearGradient(0, 0, 640, 480);
+      bgGrad.addColorStop(0, '#E8E2D5');
+      bgGrad.addColorStop(1, '#CFC5B2');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 640, 480);
+
+      // Soft shadow
+      ctx.save();
+      ctx.translate(332, 255);
+      ctx.fillStyle = 'rgba(27, 67, 50, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 145, 165, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Stem
+      ctx.strokeStyle = '#3A5A40';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(310, 460);
+      ctx.quadraticCurveTo(315, 360, 320, 270);
+      ctx.stroke();
+
+      // Monstera deliciosa leaf shape with fenestrations
+      ctx.save();
+      ctx.translate(320, 235);
+      const leafGrad = ctx.createRadialGradient(-30, -40, 20, 0, 0, 190);
+      leafGrad.addColorStop(0, '#40916C');
+      leafGrad.addColorStop(0.6, '#2D6A4F');
+      leafGrad.addColorStop(1, '#1B4332');
+      ctx.fillStyle = leafGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -165);
+      ctx.bezierCurveTo(-125, -160, -175, -60, -145, 35);
+      ctx.lineTo(-85, 22);
+      ctx.lineTo(-132, 58);
+      ctx.bezierCurveTo(-110, 115, -55, 155, 0, 130);
+      ctx.bezierCurveTo(55, 155, 110, 115, 132, 58);
+      ctx.lineTo(85, 22);
+      ctx.lineTo(145, 35);
+      ctx.bezierCurveTo(175, -60, 125, -160, 0, -165);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cutout fenestrations (holes)
+      ctx.fillStyle = '#DCD4C4';
+      const holes = [
+        [-48, -68, 12, 22, -0.3],
+        [48, -68, 12, 22, 0.3],
+        [-58, -12, 14, 24, -0.2],
+        [58, -12, 14, 24, 0.2]
+      ];
+      holes.forEach(([x, y, rx, ry, rot]) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Veins
+      ctx.strokeStyle = '#74C69D';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, -150);
+      ctx.lineTo(0, 122);
+      ctx.moveTo(0, -95); ctx.lineTo(-95, -110);
+      ctx.moveTo(0, -40); ctx.lineTo(-115, -45);
+      ctx.moveTo(0, 20); ctx.lineTo(-95, 45);
+      ctx.moveTo(0, -95); ctx.lineTo(95, -110);
+      ctx.moveTo(0, -40); ctx.lineTo(115, -45);
+      ctx.moveTo(0, 20); ctx.lineTo(95, 45);
+      ctx.stroke();
+      ctx.restore();
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      stopCameraStream();
+      setScannerImageAndAnalyze(dataUrl, 'image/jpeg');
+    }
+
+    function setScannerImageAndAnalyze(dataUrl, mimeType) {
+      currentImageDataUrl = dataUrl;
+      currentImageMimeType = mimeType;
+      currentImageBase64 = dataUrl.split(',')[1];
+
+      document.getElementById('scanner-upload-panel').classList.add('hidden');
+      document.getElementById('scanner-camera-panel').classList.add('hidden');
+      document.getElementById('scanner-preview-panel').classList.remove('hidden');
+      document.getElementById('scanner-preview-img').src = dataUrl;
+
+      analyzeCurrentImage();
+    }
+
+    function resetScannerImage() {
+      currentImageDataUrl = null;
+      currentImageBase64 = null;
+      lastRecognizedPlantData = null;
+      document.getElementById('plant-file-input').value = '';
+      document.getElementById('scanner-preview-panel').classList.add('hidden');
+      document.getElementById('scanner-result-card').classList.add('hidden');
+      document.getElementById('scanner-not-plant-box').classList.add('hidden');
+      document.getElementById('scanner-result-placeholder').classList.remove('hidden');
+      switchScannerInputMode('upload');
+    }
+
+    async function fetchGeminiWithBackoff(url, payload, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delay));
+              delay *= 2;
+              continue;
+            }
+            throw new Error(`API HTTP Error: ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function analyzeCurrentImage() {
+      if (!currentImageBase64) return;
+
+      const loadingOverlay = document.getElementById('scanner-loading-overlay');
+      const placeholder = document.getElementById('scanner-result-placeholder');
+      const resultCard = document.getElementById('scanner-result-card');
+      const notPlantBox = document.getElementById('scanner-not-plant-box');
+      const reanalyzeBtn = document.getElementById('reanalyze-btn');
+
+      loadingOverlay.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      resultCard.classList.add('hidden');
+      notPlantBox.classList.add('hidden');
+      reanalyzeBtn.disabled = true;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+      const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
+請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳結構化 JSON 辨識報告。
+若圖片中完全沒有植物（例如只有人物、動物、建築物、食物或純粹物品），請將 isPlant 設為 false 並在 summary 說明原因。
+
+分類規則：
+- climateZone 必須從以下九個選項中擇一：「熱帶雨林氣候」、「熱帶草原／熱帶季風氣候」、「亞熱帶季風氣候」、「地中海型氣候」、「溫帶海洋性氣候」、「溫帶大陸性氣候」、「沙漠與乾燥氣候」、「亞寒帶針葉林氣候」、「高山／亞高山氣候」。
+- nativeRegion 必須從以下五個選項中擇一：「亞洲」、「中南美洲」、「非洲」、「歐洲」、「大洋洲」。
+- difficulty 必須從以下三個選項中擇一：「新手友善」、「中階進階」、「專家挑戰」。`;
+
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: currentImageMimeType,
+                  data: currentImageBase64
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              isPlant: { type: 'BOOLEAN' },
+              confidence: { type: 'NUMBER' },
+              commonName: { type: 'STRING' },
+              scientificName: { type: 'STRING' },
+              family: { type: 'STRING' },
+              summary: { type: 'STRING' },
+              climateZone: {
+                type: 'STRING',
+                enum: [
+                  '熱帶雨林氣候',
+                  '熱帶草原／熱帶季風氣候',
+                  '亞熱帶季風氣候',
+                  '地中海型氣候',
+                  '溫帶海洋性氣候',
+                  '溫帶大陸性氣候',
+                  '沙漠與乾燥氣候',
+                  '亞寒帶針葉林氣候',
+                  '高山／亞高山氣候'
+                ]
+              },
+              nativeRegion: {
+                type: 'STRING',
+                enum: ['亞洲', '中南美洲', '非洲', '歐洲', '大洋洲']
+              },
+              nativeOriginDetail: { type: 'STRING' },
+              temperatureRange: { type: 'STRING' },
+              humidity: { type: 'STRING' },
+              difficulty: {
+                type: 'STRING',
+                enum: ['新手友善', '中階進階', '專家挑戰']
+              },
+              careGuide: {
+                type: 'OBJECT',
+                properties: {
+                  light: { type: 'STRING' },
+                  water: { type: 'STRING' },
+                  soil: { type: 'STRING' },
+                  fertilizer: { type: 'STRING' },
+                  pests: { type: 'STRING' },
+                  healthObservation: { type: 'STRING' }
+                },
+                required: ['light', 'water', 'soil', 'fertilizer', 'pests', 'healthObservation']
+              }
+            },
+            required: [
+              'isPlant', 'confidence', 'commonName', 'scientificName', 'family',
+              'summary', 'climateZone', 'nativeRegion', 'nativeOriginDetail',
+              'temperatureRange', 'humidity', 'difficulty', 'careGuide'
+            ]
+          }
+        }
+      };
+
+      try {
+        const result = await fetchGeminiWithBackoff(apiUrl, payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('模型未回傳有效的分析內容');
+
+        const parsed = JSON.parse(rawText);
+        loadingOverlay.classList.add('hidden');
+        reanalyzeBtn.disabled = false;
+
+        if (!parsed.isPlant) {
+          notPlantBox.classList.remove('hidden');
+          document.getElementById('scanner-not-plant-reason').textContent =
+            parsed.summary || '無法在照片中辨識出明確的植物主體，請對準植物葉片或植株重新拍攝。';
+          return;
+        }
+
+        lastRecognizedPlantData = parsed;
+        renderRecognitionResult(parsed);
+        showToast(`辨識完成：${parsed.commonName}`);
+      } catch (err) {
+        loadingOverlay.classList.add('hidden');
+        reanalyzeBtn.disabled = false;
+        placeholder.classList.remove('hidden');
+        showToast('AI 辨識連線暫時異常，請稍後再試', 'error');
+      }
+    }
+
+    function renderRecognitionResult(data) {
+      const card = document.getElementById('scanner-result-card');
+      card.classList.remove('hidden');
+
+      const confValue = Math.min(100, Math.max(1, Math.round(data.confidence || 90)));
+      document.getElementById('res-family').textContent = data.family || '植物界';
+      document.getElementById('res-difficulty').textContent = data.difficulty || '新手友善';
+      document.getElementById('res-confidence').textContent = `信心度 ${confValue}%`;
+      document.getElementById('res-common-name').textContent = data.commonName || '未知植物';
+      document.getElementById('res-scientific-name').textContent = data.scientificName || '';
+      document.getElementById('res-summary').textContent = data.summary || '';
+      document.getElementById('res-health').textContent = data.careGuide?.healthObservation || '整體葉片狀態良好，建議維持穩定光照與通風。';
+
+      document.getElementById('res-region').textContent = data.nativeRegion || '亞洲';
+      document.getElementById('res-origin-detail').textContent = data.nativeOriginDetail || '';
+      document.getElementById('res-climate').textContent = data.climateZone || '亞熱帶季風氣候';
+      document.getElementById('res-temp-humidity').textContent = `${data.temperatureRange || '18°C - 28°C'} ｜ 濕度 ${data.humidity || '50% - 75%'}`;
+
+      document.getElementById('res-care-light').textContent = data.careGuide?.light || '';
+      document.getElementById('res-care-water').textContent = data.careGuide?.water || '';
+      document.getElementById('res-care-soil').textContent = data.careGuide?.soil || '';
+      document.getElementById('res-care-fert-pests').textContent = `${data.careGuide?.fertilizer || ''} ${data.careGuide?.pests || ''}`.trim();
+
+      // Check if plant already exists in encyclopedia by commonName or scientificName
+      const existingMatch = plants.find(p =>
+        p.name.trim().toLowerCase() === (data.commonName || '').trim().toLowerCase() ||
+        (data.scientificName && p.scientific.trim().toLowerCase() === data.scientificName.trim().toLowerCase())
+      );
+
+      const viewExistingBtn = document.getElementById('res-view-existing-btn');
+      if (existingMatch) {
+        viewExistingBtn.classList.remove('hidden');
+        viewExistingBtn.onclick = () => {
+          closeScannerModal();
+          openDetailModal(existingMatch.id);
+        };
+      } else {
+        viewExistingBtn.classList.add('hidden');
+      }
+    }
+
+    function mapClimateToEncyclopediaCategory(aiClimate) {
+      if (aiClimate === '乾燥沙漠氣候') return '沙漠與乾燥氣候';
+      if (aiClimate === '熱帶草原氣候' || aiClimate === '熱帶季風氣候') return '熱帶草原／熱帶季風氣候';
+      const valid = [
+        '熱帶雨林氣候',
+        '熱帶草原／熱帶季風氣候',
+        '亞熱帶季風氣候',
+        '地中海型氣候',
+        '溫帶海洋性氣候',
+        '溫帶大陸性氣候',
+        '沙漠與乾燥氣候',
+        '亞寒帶針葉林氣候',
+        '高山／亞高山氣候'
+      ];
+      return valid.includes(aiClimate) ? aiClimate : '亞熱帶季風氣候';
+    }
+
+    function guessIconTypeFromClimate(aiClimate) {
+      if (aiClimate === '沙漠與乾燥氣候' || aiClimate === '乾燥沙漠氣候') return 'succulent';
+      if (aiClimate === '地中海型氣候') return 'mediterranean';
+      if (aiClimate === '溫帶大陸性氣候' || aiClimate === '溫帶海洋性氣候') return 'maple';
+      if (aiClimate === '亞寒帶針葉林氣候' || aiClimate === '高山／亞高山氣候') return 'conifer';
+      return 'tropical';
+    }
+
+    function guessIconTypeFromNameAndFamily(commonName = '', family = '', aiClimate = '') {
+      const text = `${commonName} ${family}`;
+      if (/睡蓮|荷花|蓮花|銅錢草|水芙蓉|萍蓬草|菖蒲|水生|睡蓮科|澤瀉科/.test(text)) return 'aquatic';
+      if (/羅漢松|五葉松|黑松|柏|杉|檜|苔|蘚|松科|柏科|羅漢松科/.test(text)) return 'conifer';
+      if (/彩葉芋|竹芋|姑婆芋|海芋|觀音蓮|合果芋|芋|薑|鬱金香|百合|水仙|朱頂紅|竹芋科/.test(text)) return 'tuber';
+      if (/散尾葵|觀音竹|棕櫚|椰子|竹|芒草|狼尾草|蘆葦|蒲葵|棕櫚科|禾本科/.test(text)) return 'palm';
+      if (/黃金葛|常春藤|綠蘿|愛之蔓|串錢藤|毬蘭|蔓綠絨|紫藤|牽牛|爬山虎|藤/.test(text)) return 'vine';
+      if (/玫瑰|月季|繡球|洛神|杜鵑|茶花|茉莉|扶桑|朱槿|牡丹|芍藥|菊|蘭|薔薇科|繡球花科|錦葵科/.test(text)) return 'floral';
+      if (/鹿角蕨|空氣鳳梨|鐵線蕨|腎蕨|鳥巢蕨|波士頓蕨|蕨|鳳梨科|水龍骨科/.test(text)) return 'fern';
+      if (/仙人掌|虎尾蘭|多肉|石蓮|蘆薈|景天|十二卷|玉露|仙人掌科|景天科/.test(text)) return 'succulent';
+      if (/楓|槭|銀杏|櫻|無患子科/.test(text)) return 'maple';
+      if (/橄欖|薰衣草|迷迭香|百里香|鼠尾草|尤加利|木犀科|唇形科/.test(text)) return 'mediterranean';
+      if (/琴葉榕|橡皮樹|榕|發財樹|幸福樹|天堂鳥|芭蕉|桑科/.test(text)) return 'broadleaf';
+      return guessIconTypeFromClimate(aiClimate);
+    }
+
+    function saveRecognizedPlantToEncyclopedia() {
+      if (!lastRecognizedPlantData) return;
+
+      const d = lastRecognizedPlantData;
+      const mappedClimate = mapClimateToEncyclopediaCategory(d.climateZone);
+      const validRegions = ['亞洲', '中南美洲', '非洲', '歐洲', '大洋洲'];
+      const region = validRegions.includes(d.nativeRegion) ? d.nativeRegion : '亞洲';
+
+      const shortLight = (d.careGuide?.light || '明亮散射光').split(/[，。；]/)[0].slice(0, 14);
+      const shortWater = (d.careGuide?.water || '土乾澆透').split(/[，。；]/)[0].slice(0, 14);
+
+      const newPlant = {
+        id: `plant-ai-${Date.now()}`,
+        name: d.commonName || 'AI 辨識植物',
+        scientific: d.scientificName || 'Species indet.',
+        family: d.family || '植物界',
+        regions: [region],
+        climate: mappedClimate,
+        difficulty: ['新手友善', '中階進階', '專家挑戰'].includes(d.difficulty) ? d.difficulty : '新手友善',
+        lightShort: shortLight || '明亮散射光',
+        waterShort: shortWater || '土乾澆透',
+        temp: d.temperatureRange || '18°C - 28°C',
+        humidity: d.humidity || '50% - 75%',
+        desc: `${d.summary || ''}\n【AI 照片健康診斷】${d.careGuide?.healthObservation || ''}`.trim(),
+        habitat: d.nativeOriginDetail || `原產於${region}之自然棲地`,
+        climateDesc: `原生適應${d.climateZone || mappedClimate}環境條件。`,
+        careLight: d.careGuide?.light || '提供充足明亮散射光。',
+        careWater: d.careGuide?.water || '觀察表土乾燥後再徹底澆透。',
+        careSoil: d.careGuide?.soil || '使用疏鬆透氣、排水良好的培養介質。',
+        careFertilizer: d.careGuide?.fertilizer || '生長期每月施用一次均衡稀釋液肥。',
+        carePests: d.careGuide?.pests || '保持通風良好並定期檢查葉背。',
+        iconType: guessIconTypeFromNameAndFamily(d.commonName, d.family, d.climateZone),
+        photoDataUrl: currentImageDataUrl || null,
+        gallery: currentImageDataUrl ? [{
+          id: `photo-ai-${Date.now()}`,
+          dataUrl: currentImageDataUrl,
+          date: formatTodayDate(),
+          caption: 'AI 拍照辨識實拍'
+        }] : [],
+        isCustom: true
+      };
+
+      plants.unshift(newPlant);
+      savePlantsToStorage();
+      renderGrid();
+      closeScannerModal();
+      openDetailModal(newPlant.id);
+      showToast(`已將「${newPlant.name}」與實拍照片收錄至您的植物百科！`);
+    }
 
     // Initialize Application
     window.addEventListener('DOMContentLoaded', () => {
