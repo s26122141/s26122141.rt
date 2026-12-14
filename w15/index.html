@@ -137,9 +137,9 @@
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>AI增加植物條目</span>
           </button>
-          <button onclick="openApiKeyModal()" class="bg-forestLight/70 hover:bg-forestLight text-parchment border border-parchment/20 px-3.5 py-2.5 rounded-xl transition text-sm cursor-pointer flex items-center gap-1.5" title="設定 Gemini API 金鑰">
-            <i class="fa-solid fa-key text-terracotta"></i>
-            <span class="hidden sm:inline">API設定</span>
+          <button onclick="openApiKeyModal()" class="bg-forestLight/70 hover:bg-forestLight text-parchment border border-parchment/20 px-3.5 py-2.5 rounded-xl transition text-sm cursor-pointer flex items-center gap-1.5" title="設定 AI 連線與 Cloudflare Proxy">
+            <i class="fa-solid fa-cloud-bolt text-terracotta"></i>
+            <span id="header-api-mode-label" class="hidden sm:inline">雲端代理已就緒</span>
           </button>
           <button onclick="resetFilters()" class="bg-forestLight/70 hover:bg-forestLight text-parchment border border-parchment/20 px-3.5 py-2.5 rounded-xl transition text-sm cursor-pointer" title="重設所有篩選條件">
             <i class="fa-solid fa-rotate-left"></i>
@@ -537,7 +537,7 @@
           </div>
 
           <div id="gallery-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <!-- Gallery photo cards injected by JS (only Lightbox view & Delete button, no Set as Cover) -->
+            <!-- Gallery photo cards injected by JS -->
           </div>
         </div>
 
@@ -750,7 +750,7 @@
     </div>
   </div>
 
-  <!-- Full-size Photo Lightbox Modal (Without "設為封面" functionality) -->
+  <!-- Full-size Photo Lightbox Modal -->
   <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target.id==='lightbox-modal') closeLightboxModal()">
     <div class="modal-enter max-w-3xl w-full bg-parchment rounded-2xl overflow-hidden shadow-2xl border border-sage/30">
       <div class="bg-forest text-parchment px-5 py-3.5 flex items-center justify-between">
@@ -796,9 +796,9 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="openApiKeyModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-parchment text-xs font-medium flex items-center gap-1.5 cursor-pointer transition" title="設定 Gemini API 金鑰">
-            <i class="fa-solid fa-key text-terracotta"></i>
-            <span id="scanner-key-status-label">API 金鑰</span>
+          <button type="button" onclick="openApiKeyModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-parchment text-xs font-medium flex items-center gap-1.5 cursor-pointer transition" title="檢視或設定 AI 連線方式">
+            <i class="fa-solid fa-cloud-bolt text-terracotta"></i>
+            <span id="scanner-key-status-label">Cloudflare 代理</span>
           </button>
           <button type="button" onclick="closeScannerModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
             <i class="fa-solid fa-xmark"></i>
@@ -866,7 +866,7 @@
                 <div class="scanner-beam"></div>
                 <i class="fa-solid fa-spinner fa-spin text-2xl text-terracotta mb-2"></i>
                 <p class="text-sm font-bold tracking-wide">AI 植物學家正在比對特徵...</p>
-                <p class="text-xs text-parchment/75 mt-1">分析葉脈紋理、原生棲地與養護條件</p>
+                <p class="text-xs text-parchment/75 mt-1">透過雲端代理分析葉脈紋理與養護條件</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -888,10 +888,10 @@
               <i class="fa-solid fa-microscope"></i>
             </div>
             <h4 class="font-bold text-forest text-base">等待植物影像輸入</h4>
-            <p class="text-xs sm:text-sm text-muted max-w-sm">請在左側拍攝或上傳植物照片，系統將自動為您解析物種名稱、原生氣候帶、健康狀態及完整照顧建議。</p>
+            <p class="text-xs sm:text-sm text-muted max-w-sm">請在左側拍攝或上傳植物照片，系統將透過雲端 AI 自動為您解析物種名稱、原生氣候帶、健康狀態及完整照顧建議。</p>
           </div>
 
-          <!-- Not a Plant Alert -->
+          <!-- Not a Plant / Error Alert -->
           <div id="scanner-not-plant-box" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-3">
             <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-700 mx-auto flex items-center justify-center text-xl">
               <i class="fa-solid fa-triangle-exclamation"></i>
@@ -900,8 +900,8 @@
             <p id="scanner-not-plant-reason" class="text-xs sm:text-sm text-rose-800 leading-relaxed"></p>
             <div id="scanner-403-actions" class="hidden pt-2 flex flex-wrap items-center justify-center gap-2.5">
               <button type="button" onclick="openApiKeyModal()" class="px-4 py-2 rounded-xl bg-forest hover:bg-forestLight text-parchment text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-key text-terracotta"></i>
-                <span>設定 Gemini API 金鑰</span>
+                <i class="fa-solid fa-cloud-bolt text-terracotta"></i>
+                <span>檢查代理網址 / API 設定</span>
               </button>
               <button type="button" onclick="runLocalFallbackRecognition()" class="px-4 py-2 rounded-xl bg-white hover:bg-parchmentDark border border-sage/30 text-forest text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-1.5">
                 <i class="fa-solid fa-microchip"></i>
@@ -954,7 +954,7 @@
               <div><strong class="text-forest">🌿 施肥與防治：</strong><span id="res-care-fert-pests" class="text-ink/90"></span></div>
             </div>
 
-            <!-- Prompt to Auto-Compile Entry via "想要增加植物條目" -->
+            <!-- Prompt to Auto-Compile Entry via "AI增加植物條目" -->
             <div class="pt-3 border-t border-sage/20">
               <div class="bg-parchmentDark/90 border border-sage/30 rounded-xl p-4 space-y-3">
                 <div class="flex items-start gap-2.5">
@@ -999,9 +999,9 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="openApiKeyModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-parchment text-xs font-medium flex items-center gap-1.5 cursor-pointer transition" title="設定 Gemini API 金鑰">
-            <i class="fa-solid fa-key text-emerald-300"></i>
-            <span>API 金鑰</span>
+          <button type="button" onclick="openApiKeyModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-parchment text-xs font-medium flex items-center gap-1.5 cursor-pointer transition" title="檢視或設定 AI 連線">
+            <i class="fa-solid fa-cloud-bolt text-emerald-300"></i>
+            <span>AI 連線</span>
           </button>
           <button type="button" onclick="closeAiAddModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
             <i class="fa-solid fa-xmark"></i>
@@ -1059,18 +1059,18 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: Gemini API Key Settings Modal                                -->
+  <!-- MODAL 5: AI Proxy & Gemini API Settings Modal                         -->
   <!-- ===================================================================== -->
   <div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6 flex items-center justify-center">
     <div class="modal-enter bg-parchment w-full max-w-lg rounded-2xl shadow-2xl border border-sage/30 overflow-hidden my-auto">
       <div class="bg-forest text-parchment px-6 py-4 flex items-center justify-between border-b-2 border-terracotta">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-terracotta text-forest flex items-center justify-center font-bold">
-            <i class="fa-solid fa-key"></i>
+            <i class="fa-solid fa-cloud-bolt"></i>
           </div>
           <div>
-            <h3 class="text-lg font-bold font-serif">設定 Google Gemini API 金鑰</h3>
-            <p class="text-xs text-parchment/80">解決 HTTP 403 權限拒絕問題，啟用完整 AI 視覺辨識</p>
+            <h3 class="text-lg font-bold font-serif">AI 雲端代理與 API 連線設定</h3>
+            <p class="text-xs text-parchment/80">支援 Cloudflare Worker 免金鑰代理與個人金鑰雙軌模式</p>
           </div>
         </div>
         <button type="button" onclick="closeApiKeyModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer transition">
@@ -1079,21 +1079,31 @@
       </div>
 
       <form onsubmit="saveApiKeySubmit(event)" class="p-6 space-y-4 text-sm">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 space-y-1.5 leading-relaxed">
-          <div class="font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-info text-amber-600"></i>
-            <span>為什麼會出現 HTTP 403 Permission denied？</span>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-bold flex items-center gap-1.5 text-forest">
+            <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+            <span>目前預設啟用 Cloudflare Worker 安全代理（gemini-3.5-flash-lite）</span>
           </div>
-          <p>瀏覽器在獨立預覽環境中呼叫 Gemini API 時，若未填入有效的個人 API 金鑰，Google 伺服器會回傳 403 權限不足。您可前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-forest hover:text-forestLight">Google AI Studio</a> 免費申請一組金鑰並貼於下方。</p>
+          <p>您的網站已綁定專屬 Cloudflare Worker 代理節點，所有訪客無需填寫任何 API 金鑰即可直接使用拍照辨識與 AI 生成功能。</p>
         </div>
 
         <div>
-          <label class="block font-bold text-forest mb-1.5">Gemini API Key（僅儲存於您的瀏覽器本機）</label>
+          <label class="block font-bold text-forest mb-1.5">Cloudflare Worker 代理網址（Proxy URL）</label>
+          <input
+            type="url"
+            id="cloudflare-proxy-input"
+            placeholder="https://gemini-plant-proxy.s26122141.workers.dev"
+            class="w-full px-3.5 py-2.5 bg-white border border-sage/30 rounded-xl text-ink font-mono text-xs sm:text-sm focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold text-forest mb-1.5">備援個人 Gemini API Key（選填，留空則完全走代理）</label>
           <div class="relative">
             <input
               type="password"
               id="gemini-apikey-input"
-              placeholder="AIzaSy..."
+              placeholder="若想改用自己的金鑰再填寫（AIzaSy...）"
               class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-sage/30 rounded-xl text-ink font-mono text-xs sm:text-sm focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
             />
             <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink cursor-pointer" title="顯示/隱藏金鑰">
@@ -1103,15 +1113,15 @@
         </div>
 
         <div class="pt-3 border-t border-sage/20 flex flex-wrap justify-between items-center gap-2">
-          <button type="button" onclick="clearSavedApiKey()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-medium transition cursor-pointer">
-            清除已存金鑰
+          <button type="button" onclick="resetProxyToDefault()" class="px-3.5 py-2 rounded-xl bg-parchmentDark hover:bg-sage/20 border border-sage/30 text-forest text-xs font-medium transition cursor-pointer">
+            恢復預設雲端代理
           </button>
           <div class="flex items-center gap-2 ml-auto">
             <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl bg-white hover:bg-parchmentDark border border-sage/30 text-ink font-medium transition cursor-pointer">
               取消
             </button>
             <button type="submit" class="px-5 py-2 rounded-xl bg-forest hover:bg-forestLight text-parchment font-bold shadow-sm transition cursor-pointer">
-              儲存並套用金鑰
+              儲存設定
             </button>
           </div>
         </div>
@@ -1120,6 +1130,36 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. CLOUDFLARE WORKER PROXY & GEMINI 3.5 CONFIG
+    // =========================================================================
+    const DEFAULT_CLOUDFLARE_PROXY_URL = 'https://gemini-plant-proxy.s26122141.workers.dev';
+    const STORAGE_KEY_PROXY_URL = 'botanical_encyclopedia_proxy_url_v2';
+    const STORAGE_KEY_GEMINI_API = 'botanical_encyclopedia_gemini_apikey_v1';
+
+    // 支援最新 Gemini 3.5 系列模型並依序備援
+    const GEMINI_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+      'gemini-3-flash-preview'
+    ];
+
+    function getActiveProxyUrl() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY_PROXY_URL);
+        if (stored && stored.trim()) return stored.trim().replace(/\/+$/, '');
+      } catch (_) {}
+      return DEFAULT_CLOUDFLARE_PROXY_URL;
+    }
+
+    function getActiveGeminiApiKey() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY_GEMINI_API);
+        if (stored && stored.trim()) return stored.trim();
+      } catch (_) {}
+      return '';
+    }
+
     // =========================================================================
     // 1. BOTANICAL SVG ILLUSTRATIONS GENERATOR
     // =========================================================================
@@ -1558,7 +1598,7 @@
         iconType: 'conifer',
         isCustom: false,
         desc: '常綠針葉喬木與東方盆景藝術的經典樹種，深綠色線狀披針形葉片四季常青、蒼勁古雅，秋季結出宛如身披紅袍的羅漢果實（肉質花托），寓意長壽吉祥。',
-        habitat: '原產於日本、中國南部及台灣低海拔闊葉林與山坡地帶，適應力強健，常與苔球或山石搭配成精緻盆景。',
+        habitat: '原產於日本、韓國、中國南部及台灣低海拔闊葉林與山坡地帶，適應力強健，常與苔球或山石搭配成精緻盆景。',
         climateDesc: '溫暖濕潤的亞熱帶與暖溫帶季風氣候，兼具耐半陰、抗風與一定程度的耐寒特性。',
         careLight: '喜陽光充足的戶外陽台或庭園環境，亦能耐受室內明亮半日照；充足光照可使新芽節間緊湊、葉色濃綠油亮。',
         careWater: '耐旱能力佳但怕盆土長期積水，原則上等盆土表面乾透後再一次澆透，夏季高溫期可視盆土乾燥速度每日澆水。',
@@ -1971,7 +2011,7 @@
     }
 
     // =========================================================================
-    // 5A. PLANT ALBUM (植物相簿集 - 官方標本圖集 + 自訂百科圖庫)
+    // 5A. PLANT ALBUM (植物相簿集)
     // =========================================================================
     function buildDefaultPlantAlbumItems(plant) {
       const items = [
@@ -2079,9 +2119,7 @@
             caption: customCaption || `${plant.name} - ${selectedTag}`
           });
           uploadedCount++;
-        } catch (e) {
-          // Skip invalid file
-        }
+        } catch (e) {}
       }
 
       if (uploadedCount > 0) {
@@ -2134,7 +2172,7 @@
     }
 
     // =========================================================================
-    // 5B. PLANT DETAIL COVER UPLOAD & GROWTH ALBUM (NO "設為封面" IN ALBUM)
+    // 5B. PLANT DETAIL COVER UPLOAD & GROWTH ALBUM
     // =========================================================================
     function compressImageToDataUrl(file, maxDim = 900, quality = 0.82) {
       return new Promise((resolve, reject) => {
@@ -2233,9 +2271,7 @@
             caption: customCaption || '成長紀錄照片'
           });
           uploadedCount++;
-        } catch (e) {
-          // Skip invalid file
-        }
+        } catch (e) {}
       }
 
       if (uploadedCount > 0) {
@@ -2534,7 +2570,6 @@
       }, 2800);
     }
 
-    // Bind Search & Select Inputs
     document.getElementById('search-input').addEventListener('input', (e) => {
       const clearBtn = document.getElementById('clear-search');
       if (e.target.value.trim().length > 0) {
@@ -2549,7 +2584,6 @@
       document.getElementById(id).addEventListener('change', renderGrid);
     });
 
-    // Close Modals on Backdrop Click or Escape Key
     document.getElementById('detail-modal').addEventListener('click', (e) => {
       if (e.target.id === 'detail-modal') closeDetailModal();
     });
@@ -2580,9 +2614,8 @@
     });
 
     // =========================================================================
-    // 8. AI PLANT CAMERA & GEMINI VISION RECOGNITION LAB
+    // 8. SMART GEMINI CALLER (CLOUDFLARE WORKER PROXY + GEMINI 3.5 FALLBACK)
     // =========================================================================
-    const STORAGE_KEY_GEMINI_API = 'botanical_encyclopedia_gemini_apikey_v1';
     let cameraStream = null;
     let cameraFacingMode = 'environment';
     let currentImageBase64 = null;
@@ -2591,28 +2624,32 @@
     let lastRecognizedPlantData = null;
     let isCurrentImageSample = false;
 
-    function getActiveGeminiApiKey() {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY_GEMINI_API);
-        if (stored && stored.trim()) return stored.trim();
-      } catch (_) {}
-      return "";
-    }
-
     function updateApiKeyStatusBadge() {
       const labelEl = document.getElementById('scanner-key-status-label');
-      if (!labelEl) return;
-      const hasKey = Boolean(getActiveGeminiApiKey());
-      labelEl.textContent = hasKey ? '已設定金鑰' : '設定 API 金鑰';
+      const headerLabelEl = document.getElementById('header-api-mode-label');
+      const hasPersonalKey = Boolean(getActiveGeminiApiKey());
+      const proxyUrl = getActiveProxyUrl();
+
+      if (hasPersonalKey) {
+        if (labelEl) labelEl.textContent = '個人金鑰模式';
+        if (headerLabelEl) headerLabelEl.textContent = '個人金鑰';
+      } else if (proxyUrl) {
+        if (labelEl) labelEl.textContent = 'Cloudflare 代理';
+        if (headerLabelEl) headerLabelEl.textContent = '雲端代理已就緒';
+      } else {
+        if (labelEl) labelEl.textContent = '未設定連線';
+        if (headerLabelEl) headerLabelEl.textContent = 'API設定';
+      }
     }
 
     function openApiKeyModal() {
-      const inputEl = document.getElementById('gemini-apikey-input');
-      inputEl.type = 'password';
-      inputEl.value = getActiveGeminiApiKey();
+      const proxyInput = document.getElementById('cloudflare-proxy-input');
+      const keyInput = document.getElementById('gemini-apikey-input');
+      proxyInput.value = getActiveProxyUrl();
+      keyInput.type = 'password';
+      keyInput.value = getActiveGeminiApiKey();
       document.getElementById('apikey-eye-icon').className = 'fa-solid fa-eye';
       document.getElementById('apikey-modal').classList.remove('hidden');
-      setTimeout(() => inputEl.focus(), 50);
     }
 
     function closeApiKeyModal() {
@@ -2633,15 +2670,20 @@
 
     function saveApiKeySubmit(event) {
       event.preventDefault();
-      const val = document.getElementById('gemini-apikey-input').value.trim();
+      const proxyVal = document.getElementById('cloudflare-proxy-input').value.trim();
+      const keyVal = document.getElementById('gemini-apikey-input').value.trim();
       try {
-        if (val) {
-          localStorage.setItem(STORAGE_KEY_GEMINI_API, val);
-          showToast('Gemini API 金鑰已儲存！');
+        if (proxyVal) {
+          localStorage.setItem(STORAGE_KEY_PROXY_URL, proxyVal.replace(/\/+$/, ''));
+        } else {
+          localStorage.removeItem(STORAGE_KEY_PROXY_URL);
+        }
+        if (keyVal) {
+          localStorage.setItem(STORAGE_KEY_GEMINI_API, keyVal);
         } else {
           localStorage.removeItem(STORAGE_KEY_GEMINI_API);
-          showToast('已清除 API 金鑰');
         }
+        showToast('AI 連線設定已儲存！');
       } catch (_) {}
       updateApiKeyStatusBadge();
       closeApiKeyModal();
@@ -2650,13 +2692,79 @@
       }
     }
 
-    function clearSavedApiKey() {
+    function resetProxyToDefault() {
       try {
+        localStorage.removeItem(STORAGE_KEY_PROXY_URL);
         localStorage.removeItem(STORAGE_KEY_GEMINI_API);
       } catch (_) {}
+      document.getElementById('cloudflare-proxy-input').value = DEFAULT_CLOUDFLARE_PROXY_URL;
       document.getElementById('gemini-apikey-input').value = '';
       updateApiKeyStatusBadge();
-      showToast('已清除本機儲存的 API 金鑰');
+      showToast('已恢復為預設 Cloudflare Worker 雲端代理');
+    }
+
+    async function callGeminiSmart(payload) {
+      const personalKey = getActiveGeminiApiKey();
+      const proxyUrl = getActiveProxyUrl();
+      let lastError = null;
+
+      // 1. 若有填入個人金鑰，優先直接呼叫 Google Gemini 3.5 API
+      if (personalKey) {
+        for (const model of GEMINI_MODELS) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(personalKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              let detail = '';
+              try {
+                const errJson = await res.json();
+                detail = errJson?.error?.message || '';
+              } catch (_) {}
+              throw new Error(`Google API [${model}] HTTP ${res.status}${detail ? ': ' + detail : ''}`);
+            }
+            return await res.json();
+          } catch (err) {
+            lastError = err;
+          }
+        }
+      }
+
+      // 2. 透過 Cloudflare Worker 代理呼叫最新 gemini-3.5-flash-lite 及備援型號（使用 { model, payload } 格式）
+      if (proxyUrl) {
+        for (const model of GEMINI_MODELS) {
+          try {
+            const res = await fetch(proxyUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model,
+                payload
+              })
+            });
+            if (!res.ok) {
+              let detail = '';
+              try {
+                const errJson = await res.json();
+                detail = errJson?.error?.message || errJson?.error || '';
+              } catch (_) {}
+              throw new Error(`Cloudflare Proxy [${model}] 回應異常（HTTP ${res.status}）${detail ? '：' + detail : ''}`);
+            }
+            const data = await res.json();
+            if (data?.error) {
+              throw new Error(`Cloudflare Proxy [${model}] 錯誤：${data.error.message || JSON.stringify(data.error)}`);
+            }
+            return data;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+      }
+
+      throw lastError || new Error('無法連線至 AI 服務，請確認 Cloudflare Worker 代理網址或 API 金鑰設定');
     }
 
     function openScannerModal() {
@@ -2822,7 +2930,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Drag & Drop support
     const dropZoneEl = document.getElementById('drop-zone');
     if (dropZoneEl) {
       ['dragenter', 'dragover'].forEach(evtName => {
@@ -2953,46 +3060,6 @@
       switchScannerInputMode('upload');
     }
 
-    async function fetchGeminiWithBackoff(url, payload, maxRetries = 2) {
-      let delay = 900;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            let errDetail = '';
-            try {
-              const errJson = await response.json();
-              errDetail = errJson?.error?.message || '';
-            } catch (_) {}
-
-            // 400/403/404 屬於金鑰無效、權限不足或模型不支援，不進行無效重試
-            if (response.status === 400 || response.status === 403 || response.status === 404) {
-              throw new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
-            }
-
-            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
-              await new Promise(res => setTimeout(res, delay));
-              delay *= 2;
-              continue;
-            }
-            throw new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
-          }
-          return await response.json();
-        } catch (err) {
-          const msg = String(err?.message || '');
-          if (msg.includes('HTTP 400') || msg.includes('HTTP 403') || msg.includes('HTTP 404') || attempt === maxRetries) {
-            throw err;
-          }
-          await new Promise(res => setTimeout(res, delay));
-          delay *= 2;
-        }
-      }
-    }
-
     function extractJsonObjectFromText(rawText) {
       if (!rawText) throw new Error('模型未回傳有效的分析內容');
       const cleaned = rawText
@@ -3030,35 +3097,6 @@
       actions403.classList.add('hidden');
       reanalyzeBtn.disabled = true;
 
-      const apiKey = getActiveGeminiApiKey();
-
-      // If sample test image is loaded and no API key is configured, immediately run built-in recognition
-      if (!apiKey && isCurrentImageSample) {
-        setTimeout(() => {
-          loadingOverlay.classList.add('hidden');
-          reanalyzeBtn.disabled = false;
-          runLocalFallbackRecognition(true);
-        }, 650);
-        return;
-      }
-
-      // 若未設定 Gemini API 金鑰，避免發出空金鑰請求導致連線異常，直接引導設定或使用本機辨識
-      if (!apiKey) {
-        loadingOverlay.classList.add('hidden');
-        reanalyzeBtn.disabled = false;
-        notPlantBox.classList.remove('hidden');
-        notPlantTitle.textContent = '尚未設定 Gemini API 金鑰';
-        document.getElementById('scanner-not-plant-reason').textContent =
-          '目前尚未設定 Google Gemini API 金鑰，因此無法連線至雲端 AI 進行影像辨識。請點擊下方「設定 Gemini API 金鑰」（可至 Google AI Studio 免費取得），或先使用「本機圖鑑特徵分析」。';
-        actions403.classList.remove('hidden');
-        showToast('請先設定 Gemini API 金鑰，或點擊本機圖鑑特徵分析', 'error');
-        return;
-      }
-
-      const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const fallbackUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳純 JSON 物件（不要加上任何 Markdown 標記或額外說明文字）。
 若圖片中完全沒有植物（例如只有人物、動物、建築物、食物或純粹物品），請將 isPlant 設為 false 並在 summary 說明原因。
@@ -3087,7 +3125,7 @@ JSON 格式與欄位要求如下：
   }
 }`;
 
-      const simplePayload = {
+      const payload = {
         contents: [
           {
             parts: [
@@ -3100,55 +3138,14 @@ JSON 格式與欄位要求如下：
               }
             ]
           }
-        ]
-      };
-
-      const jsonMimePayload = {
-        ...simplePayload,
+        ],
         generationConfig: {
           responseMimeType: 'application/json'
         }
       };
 
       try {
-        let result;
-        try {
-          result = await fetchGeminiWithBackoff(primaryUrl, jsonMimePayload, 1);
-        } catch (firstErr) {
-          const msg1 = String(firstErr?.message || '');
-          if (msg1.includes('403') || msg1.includes('API_KEY_INVALID') || msg1.includes('API key not valid')) {
-            throw firstErr;
-          }
-          try {
-            result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
-          } catch (secondErr) {
-            try {
-              result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
-            } catch (thirdErr) {
-              try {
-                result = await fetchGeminiWithBackoff(fallbackUrl, simplePayload, 1);
-              } catch (fourthErr) {
-                // 若預設模型皆回傳 404，自動查詢該金鑰可用的 generateContent 模型清單並重試
-                const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-                if (!listRes.ok) throw fourthErr;
-                const listData = await listRes.json();
-                const availableModel = (listData.models || []).find(m =>
-                  Array.isArray(m.supportedGenerationMethods) &&
-                  m.supportedGenerationMethods.includes('generateContent') &&
-                  m.name &&
-                  m.name.includes('gemini') &&
-                  !m.name.includes('embedding') &&
-                  !m.name.includes('tts') &&
-                  !m.name.includes('image')
-                );
-                if (!availableModel) throw fourthErr;
-                const dynamicUrl = `https://generativelanguage.googleapis.com/v1beta/${availableModel.name}:generateContent?key=${encodeURIComponent(apiKey)}`;
-                result = await fetchGeminiWithBackoff(dynamicUrl, simplePayload, 1);
-              }
-            }
-          }
-        }
-
+        const result = await callGeminiSmart(payload);
         const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         const parsed = extractJsonObjectFromText(rawText);
 
@@ -3171,32 +3168,16 @@ JSON 格式與欄位要求如下：
         reanalyzeBtn.disabled = false;
 
         const errMsg = String(err?.message || '');
-        const isAuthOrKeyError =
-          errMsg.includes('403') ||
-          errMsg.includes('400') ||
-          errMsg.includes('API key') ||
-          errMsg.includes('API_KEY') ||
-          errMsg.includes('Permission denied');
-
-        if (isAuthOrKeyError && isCurrentImageSample) {
+        if (isCurrentImageSample) {
           runLocalFallbackRecognition(true);
           return;
         }
 
         notPlantBox.classList.remove('hidden');
-        if (isAuthOrKeyError) {
-          notPlantTitle.textContent = 'Gemini API 金鑰無效或權限不足';
-          document.getElementById('scanner-not-plant-reason').textContent =
-            `驗證失敗（${errMsg}）。請確認您貼上的 Gemini API 金鑰正確且未過期，或先點擊下方「使用本機圖鑑特徵分析」。`;
-          actions403.classList.remove('hidden');
-          showToast('API 金鑰無效或權限不足，請重新確認金鑰', 'error');
-        } else {
-          notPlantTitle.textContent = 'AI 雲端辨識連線暫時異常';
-          document.getElementById('scanner-not-plant-reason').textContent =
-            `連線過程中發生錯誤（${errMsg || '網路請求失敗，請檢查網路或防火牆是否阻擋 generativelanguage.googleapis.com'}），您可點擊「重新辨識」或先使用本機圖鑑特徵分析。`;
-          actions403.classList.remove('hidden');
-          showToast('AI 辨識連線異常，請檢查網路或 API 金鑰設定', 'error');
-        }
+        notPlantTitle.textContent = '辨識失敗';
+        document.getElementById('scanner-not-plant-reason').textContent = errMsg;
+        actions403.classList.remove('hidden');
+        showToast('AI 辨識連線異常，請檢查代理或金鑰設定', 'error');
       }
     }
 
@@ -3228,7 +3209,7 @@ JSON 格式與欄位要求如下：
           pests: targetPlant.carePests,
           healthObservation: isSampleMode
             ? '範例標本葉片翠綠飽滿、天然窗孔裂葉清晰，無焦邊或蟲害跡象（本機標本比對模式）。'
-            : '已完成影像色彩與葉片輪廓本機分析；若需針對任意新物種進行深度雲端鑑定，建議設定 Gemini API 金鑰。'
+            : '已完成影像色彩與葉片輪廓本機分析。'
         }
       };
 
@@ -3319,59 +3300,8 @@ JSON 格式與欄位要求如下：
       return guessIconTypeFromClimate(aiClimate);
     }
 
-    function saveRecognizedPlantToEncyclopedia() {
-      if (!lastRecognizedPlantData) return;
-
-      const d = lastRecognizedPlantData;
-      const mappedClimate = mapClimateToEncyclopediaCategory(d.climateZone);
-      const validRegions = ['亞洲', '北美洲', '中南美洲', '非洲', '歐洲', '大洋洲'];
-      const region = validRegions.includes(d.nativeRegion) ? d.nativeRegion : '亞洲';
-
-      const shortLight = (d.careGuide?.light || '明亮散射光').split(/[，。；]/)[0].slice(0, 14);
-      const shortWater = (d.careGuide?.water || '土乾澆透').split(/[，。；]/)[0].slice(0, 14);
-
-      const newPlant = {
-        id: `plant-ai-${Date.now()}`,
-        name: d.commonName || 'AI 辨識植物',
-        scientific: d.scientificName || 'Species indet.',
-        family: d.family || '植物界',
-        regions: [region],
-        climate: mappedClimate,
-        difficulty: ['新手友善', '中階進階', '專家挑戰'].includes(d.difficulty) ? d.difficulty : '新手友善',
-        lightShort: shortLight || '明亮散射光',
-        waterShort: shortWater || '土乾澆透',
-        temp: d.temperatureRange || '18°C - 28°C',
-        humidity: d.humidity || '50% - 75%',
-        desc: `${d.summary || ''}\n【AI 照片健康診斷】${d.careGuide?.healthObservation || ''}`.trim(),
-        habitat: d.nativeOriginDetail || `原產於${region}之自然棲地`,
-        climateDesc: `原生適應${d.climateZone || mappedClimate}環境條件。`,
-        careLight: d.careGuide?.light || '提供充足明亮散射光。',
-        careWater: d.careGuide?.water || '觀察表土乾燥後再徹底澆透。',
-        careSoil: d.careGuide?.soil || '使用疏鬆透氣、排水良好的培養介質。',
-        careFertilizer: d.careGuide?.fertilizer || '生長期每月施用一次均衡稀釋液肥。',
-        carePests: d.careGuide?.pests || '保持通風良好並定期檢查葉背。',
-        iconType: guessIconTypeFromNameAndFamily(d.commonName, d.family, d.climateZone),
-        photoDataUrl: currentImageDataUrl || null,
-        plantAlbum: [],
-        gallery: currentImageDataUrl ? [{
-          id: `photo-ai-${Date.now()}`,
-          dataUrl: currentImageDataUrl,
-          date: formatTodayDate(),
-          caption: 'AI 拍照辨識實拍'
-        }] : [],
-        isCustom: true
-      };
-
-      plants.unshift(newPlant);
-      savePlantsToStorage();
-      renderGrid();
-      closeScannerModal();
-      openDetailModal(newPlant.id);
-      showToast(`已將「${newPlant.name}」與實拍照片收錄至您的植物百科！`);
-    }
-
     // =========================================================================
-    // 9. AI AUTO-GENERATE PLANT ENTRIES ("想要增加植物條目")
+    // 9. AI AUTO-GENERATE PLANT ENTRIES ("AI增加植物條目")
     // =========================================================================
     let pendingPhotoFromScanner = null;
 
@@ -3386,7 +3316,6 @@ JSON 格式與欄位要求如下：
         ? `【AI 拍照辨識實拍健康觀察】${d.careGuide.healthObservation}`
         : '';
 
-      // Preserve the captured/uploaded photo so the auto-generated entry inherits it
       pendingPhotoFromScanner = currentImageDataUrl || null;
 
       closeScannerModal();
@@ -3395,7 +3324,6 @@ JSON 格式與欄位要求如下：
       document.getElementById('ai-add-names-input').value = plantQuery;
       document.getElementById('ai-add-notes-input').value = healthNote;
 
-      // Automatically trigger the "想要增加植物條目" AI generation workflow
       handleAiAddPlantSubmit(new Event('submit', { cancelable: true }));
     }
 
@@ -3430,21 +3358,10 @@ JSON 格式與欄位要求如下：
       const extraNotes = document.getElementById('ai-add-notes-input').value.trim();
       if (!rawNames) return;
 
-      const apiKey = getActiveGeminiApiKey();
-      if (!apiKey) {
-        showToast('請先設定 Gemini API 金鑰以啟用 AI 自動編撰條目', 'error');
-        openApiKeyModal();
-        return;
-      }
-
       const loadingBox = document.getElementById('ai-add-loading-box');
       const submitBtn = document.getElementById('ai-add-submit-btn');
       loadingBox.classList.remove('hidden');
       submitBtn.disabled = true;
-
-      const primaryUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const backupUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const fallbackUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
 使用者想要在植物百科中新增以下植物條目：「${rawNames}」。
@@ -3476,32 +3393,15 @@ ${extraNotes ? `使用者的額外需求與重點提醒：「${extraNotes}」。
   ]
 }`;
 
-      const simplePayload = {
-        contents: [{ parts: [{ text: promptText }] }]
-      };
-      const jsonMimePayload = {
-        ...simplePayload,
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
         generationConfig: {
           responseMimeType: 'application/json'
         }
       };
 
       try {
-        let result;
-        try {
-          result = await fetchGeminiWithBackoff(primaryUrl, jsonMimePayload, 1);
-        } catch (firstErr) {
-          try {
-            result = await fetchGeminiWithBackoff(primaryUrl, simplePayload, 1);
-          } catch (secondErr) {
-            try {
-              result = await fetchGeminiWithBackoff(backupUrl, simplePayload, 1);
-            } catch (thirdErr) {
-              result = await fetchGeminiWithBackoff(fallbackUrl, simplePayload, 1);
-            }
-          }
-        }
-
+        const result = await callGeminiSmart(payload);
         const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         const parsed = extractJsonObjectFromText(rawText);
         const generatedList = Array.isArray(parsed.plants) ? parsed.plants : [];
@@ -3570,13 +3470,7 @@ ${extraNotes ? `使用者的額外需求與重點提醒：「${extraNotes}」。
       } catch (err) {
         loadingBox.classList.add('hidden');
         submitBtn.disabled = false;
-        const errMsg = String(err?.message || '');
-        if (errMsg.includes('403') || errMsg.includes('API key') || errMsg.includes('Permission denied')) {
-          showToast('API 金鑰無效或權限不足 (HTTP 403)，請檢查金鑰設定', 'error');
-          openApiKeyModal();
-        } else {
-          showToast('AI 生成植物條目時發生連線異常，請稍後再試', 'error');
-        }
+        showToast(err?.message || 'AI 生成植物條目時發生連線異常，請稍後再試', 'error');
       }
     }
 
