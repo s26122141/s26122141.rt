@@ -2595,7 +2595,7 @@
         return;
       }
 
-      const maxDim = 900;
+      const maxDim = 640;
       let w = videoEl.videoWidth;
       let h = videoEl.videoHeight;
       if (w > maxDim || h > maxDim) {
@@ -2613,7 +2613,7 @@
       const ctx = canvasEl.getContext('2d');
       ctx.drawImage(videoEl, 0, 0, w, h);
 
-      const dataUrl = canvasEl.toDataURL('image/jpeg', 0.85);
+      const dataUrl = canvasEl.toDataURL('image/jpeg', 0.8);
       stopCameraStream();
       setScannerImageAndAnalyze(dataUrl, 'image/jpeg');
     }
@@ -2635,7 +2635,7 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxDim = 900;
+          const maxDim = 640;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -2652,7 +2652,7 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
 
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
           setScannerImageAndAnalyze(compressedDataUrl, 'image/jpeg');
         };
         img.src = e.target.result;
@@ -2804,7 +2804,12 @@
               delay *= 2;
               continue;
             }
-            throw new Error(`API HTTP Error: ${response.status}`);
+            let errDetail = '';
+            try {
+              const errJson = await response.json();
+              errDetail = errJson?.error?.message || '';
+            } catch (_) {}
+            throw new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
           }
           return await response.json();
         } catch (err) {
@@ -2812,6 +2817,174 @@
           await new Promise(res => setTimeout(res, delay));
           delay *= 2;
         }
+      }
+    }
+
+    function extractJsonObjectFromText(rawText) {
+      if (!rawText) throw new Error('模型未回傳有效的分析內容');
+      const cleaned = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+          return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        }
+        throw e;
+      }
+    }
+
+    async function analyzeCurrentImage() {
+      if (!currentImageBase64) return;
+
+      const loadingOverlay = document.getElementById('scanner-loading-overlay');
+      const placeholder = document.getElementById('scanner-result-placeholder');
+      const resultCard = document.getElementById('scanner-result-card');
+      const notPlantBox = document.getElementById('scanner-not-plant-box');
+      const reanalyzeBtn = document.getElementById('reanalyze-btn');
+
+      loadingOverlay.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      resultCard.classList.add('hidden');
+      notPlantBox.classList.add('hidden');
+      reanalyzeBtn.disabled = true;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const promptText = `你是一位專精於全球植物分類學、生態地理與園藝養護的植物學家。
+請仔細觀察這張圖片中的植物特徵（葉形、葉脈、莖幹、花朵、紋理與整體健康狀態），並以繁體中文（台灣習慣用語）回傳純 JSON 物件（不要加上任何 Markdown 標記或額外說明文字）。
+若圖片中完全沒有植物（例如只有人物、動物、建築物、食物或純粹物品），請將 isPlant 設為 false 並在 summary 說明原因。
+
+JSON 格式與欄位要求如下：
+{
+  "isPlant": true,
+  "confidence": 92,
+  "commonName": "植物中文名稱",
+  "scientificName": "拉丁學名",
+  "family": "科屬分類（例如：天南星科 龜背芋屬）",
+  "summary": "物種簡介與照片外觀特徵描述",
+  "climateZone": "必須從以下九個選項中擇一：熱帶雨林氣候、熱帶草原／熱帶季風氣候、亞熱帶季風氣候、地中海型氣候、溫帶海洋性氣候、溫帶大陸性氣候、沙漠與乾燥氣候、亞寒帶針葉林氣候、高山／亞高山氣候",
+  "nativeRegion": "必須從以下六個選項中擇一：亞洲、北美洲、中南美洲、非洲、歐洲、大洋洲",
+  "nativeOriginDetail": "原生棲地與地理分布詳細描述",
+  "temperatureRange": "例如：18°C - 30°C",
+  "humidity": "例如：60% - 80%",
+  "difficulty": "必須從以下三個選項中擇一：新手友善、中階進階、專家挑戰",
+  "careGuide": {
+    "light": "光照需求與擺放位置建議",
+    "water": "澆水頻率與給水技巧",
+    "soil": "土壤與介質配方建議",
+    "fertilizer": "施肥週期與修剪繁殖建議",
+    "pests": "常見病蟲害防治與注意事項",
+    "healthObservation": "針對照片中這株植物目前葉片與健康狀態的觀察診斷"
+  }
+}`;
+
+      const structuredPayload = {
+        contents: [
+          {
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: currentImageMimeType,
+                  data: currentImageBase64
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              isPlant: { type: 'BOOLEAN' },
+              confidence: { type: 'NUMBER' },
+              commonName: { type: 'STRING' },
+              scientificName: { type: 'STRING' },
+              family: { type: 'STRING' },
+              summary: { type: 'STRING' },
+              climateZone: { type: 'STRING' },
+              nativeRegion: { type: 'STRING' },
+              nativeOriginDetail: { type: 'STRING' },
+              temperatureRange: { type: 'STRING' },
+              humidity: { type: 'STRING' },
+              difficulty: { type: 'STRING' },
+              careGuide: {
+                type: 'OBJECT',
+                properties: {
+                  light: { type: 'STRING' },
+                  water: { type: 'STRING' },
+                  soil: { type: 'STRING' },
+                  fertilizer: { type: 'STRING' },
+                  pests: { type: 'STRING' },
+                  healthObservation: { type: 'STRING' }
+                },
+                required: ['light', 'water', 'soil', 'fertilizer', 'pests', 'healthObservation']
+              }
+            },
+            required: [
+              'isPlant', 'confidence', 'commonName', 'scientificName', 'family',
+              'summary', 'climateZone', 'nativeRegion', 'nativeOriginDetail',
+              'temperatureRange', 'humidity', 'difficulty', 'careGuide'
+            ]
+          }
+        }
+      };
+
+      const fallbackPayload = {
+        contents: [
+          {
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: currentImageMimeType,
+                  data: currentImageBase64
+                }
+              }
+            ]
+          }
+        ]
+      };
+
+      try {
+        let result;
+        try {
+          result = await fetchGeminiWithBackoff(apiUrl, structuredPayload, 2);
+        } catch (primaryErr) {
+          // Fallback to standard multimodal JSON prompt if strict schema fails
+          result = await fetchGeminiWithBackoff(apiUrl, fallbackPayload, 2);
+        }
+
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = extractJsonObjectFromText(rawText);
+
+        loadingOverlay.classList.add('hidden');
+        reanalyzeBtn.disabled = false;
+
+        if (parsed.isPlant === false) {
+          notPlantBox.classList.remove('hidden');
+          document.getElementById('scanner-not-plant-reason').textContent =
+            parsed.summary || '無法在照片中辨識出明確的植物主體，請對準植物葉片或植株重新拍攝。';
+          return;
+        }
+
+        lastRecognizedPlantData = parsed;
+        renderRecognitionResult(parsed);
+        showToast(`辨識完成：${parsed.commonName}`);
+      } catch (err) {
+        loadingOverlay.classList.add('hidden');
+        reanalyzeBtn.disabled = false;
+        placeholder.classList.remove('hidden');
+        const reason = err?.message ? `（${err.message.slice(0, 45)}）` : '';
+        showToast(`AI 辨識連線異常，請稍後再試${reason}`, 'error');
       }
     }
 
