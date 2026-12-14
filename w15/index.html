@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <title>聚會零摩擦協調器</title>
+  <script>
+    const origWarn = console.warn;
+    console.warn = (...args) => {
+      if (args[0] && typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
+      origWarn.apply(console, args);
+    };
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .slot-btn { transition: all 0.15s ease; user-select: none; }
@@ -45,11 +52,11 @@
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1">選擇候選日期（可多選）*</label>
+          <label class="block text-sm font-semibold mb-1">選擇候選日期（點選後請按「加入日期」）*</label>
           <div class="flex gap-2 mb-2">
             <input id="datePicker" type="date" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
             <button type="button" onclick="addDate()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-700">
-              加入日期
+              + 加入日期
             </button>
           </div>
           <div id="selectedDatesList" class="flex flex-wrap gap-2"></div>
@@ -79,7 +86,7 @@
                     class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
-        <button onclick="handleCreateEvent()" id="createBtn"
+        <button type="button" onclick="handleCreateEvent()" id="createBtn"
                 class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition">
           產生投票連結
         </button>
@@ -88,20 +95,19 @@
 
     <!-- 畫面 B：參與投票與即時統計 -->
     <div id="voteView" class="hidden space-y-6">
-      <!-- 活動標題與分享列 -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">投票進行中</span>
           <h1 id="viewTitle" class="text-2xl font-bold mt-1"></h1>
           <p id="participantCount" class="text-sm text-slate-500 mt-0.5">目前 0 人參與</p>
         </div>
-        <button onclick="copyShareLink()" id="copyBtn"
+        <button type="button" onclick="copyShareLink()" id="copyBtn"
                 class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0">
           <span>🔗</span> 複製邀請連結
         </button>
       </div>
 
-      <!-- 最佳結果看板 (自動計算 + 一鍵加日曆) -->
+      <!-- 最佳結果看板 -->
       <div id="bestSummary" class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -126,7 +132,6 @@
                  class="w-full sm:w-72 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-500">
         </div>
 
-        <!-- 時間矩陣選擇 -->
         <div>
           <label class="block text-sm font-bold mb-2">2. 點選你可以的時間（顏色越深代表越多人可）</label>
           <div class="overflow-x-auto">
@@ -134,7 +139,6 @@
           </div>
         </div>
 
-        <!-- 地點選擇 -->
         <div>
           <label class="block text-sm font-bold mb-2">3. 選擇想去的地點（可複選）</label>
           <div id="locationList" class="flex flex-wrap gap-2 mb-3"></div>
@@ -144,7 +148,7 @@
           </div>
         </div>
 
-        <button onclick="handleSubmitVote()" id="submitVoteBtn"
+        <button type="button" onclick="handleSubmitVote()" id="submitVoteBtn"
                 class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition">
           送出我的時間與地點
         </button>
@@ -159,10 +163,16 @@
   </main>
 
   <script>
-    // 綁定您的正式 GAS 部署網址
-    const FIXED_GAS_URL = "https://script.google.com/macros/s/AKfycbyoeQTrrPEHXRuFYc647DSwYBj2K9TR8b2ARhM18s1PYH21LN7BMLJTuN7qSdmkNaIc/exec";
-    const SCRIPT_URL = ("<?= scriptUrl ?>".startsWith("http")) ? "<?= scriptUrl ?>" : FIXED_GAS_URL;
-    const EVENT_ID = "<?= eventId ?>".startsWith("<") ? (new URLSearchParams(window.location.search).get('id') || "") : "<?= eventId ?>";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyoeQTrrPEHXRuFYc647DSwYBj2K9TR8b2ARhM18s1PYH21LN7BMLJTuN7qSdmkNaIc/exec";
+    
+    // 偵測是否在 Google Apps Script 內部環境
+    const isGasEnv = (typeof google !== 'undefined' && google.script && google.script.run);
+
+    // 取得 Event ID（相容 GAS 模板變數與網址參數）
+    const rawEventId = "<?= eventId ?>";
+    const EVENT_ID = (!rawEventId.startsWith("<") && rawEventId !== "") 
+      ? rawEventId 
+      : (new URLSearchParams(window.location.search).get('id') || "");
     
     let draftDates = [];
     let currentEvent = null;
@@ -171,7 +181,6 @@
     let myLocations = new Set();
 
     window.onload = () => {
-      // 自動帶入上次儲存的暱稱（零摩擦設計）
       const savedName = localStorage.getItem('gas_meetup_username');
       if (savedName) {
         document.getElementById('userName').value = savedName;
@@ -184,6 +193,32 @@
         loadEvent(EVENT_ID);
       }
     };
+
+    // 雙模 API 呼叫橋接器：GAS 內走原生通道，外部走 fetch
+    function callBackend(action, payload) {
+      return new Promise((resolve, reject) => {
+        if (isGasEnv) {
+          const runner = google.script.run
+            .withSuccessHandler(res => resolve(res))
+            .withFailureHandler(err => reject(err));
+
+          if (action === 'getEventData') runner.getEventData(payload.eventId);
+          else if (action === 'createEvent') runner.createEvent(payload);
+          else if (action === 'submitVote') runner.submitVote(payload);
+        } else {
+          if (action === 'getEventData') {
+            fetch(`${GAS_API_URL}?api=get&id=${encodeURIComponent(payload.eventId)}`)
+              .then(r => r.json()).then(resolve).catch(reject);
+          } else {
+            fetch(GAS_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action, payload })
+            }).then(r => r.json()).then(resolve).catch(reject);
+          }
+        }
+      });
+    }
 
     // --- 建立活動 ---
     function addDate() {
@@ -203,13 +238,21 @@
       const container = document.getElementById('selectedDatesList');
       container.innerHTML = draftDates.map(d => `
         <span class="bg-emerald-100 text-emerald-800 text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5">
-          ${d} <button onclick="removeDate('${d}')" class="hover:text-red-600 font-bold">×</button>
+          ${d} <button type="button" onclick="removeDate('${d}')" class="hover:text-red-600 font-bold">×</button>
         </span>
       `).join('');
     }
 
-    function handleCreateEvent() {
+    async function handleCreateEvent() {
       const title = document.getElementById('eventTitle').value.trim();
+      // 若使用者選了日期但忘記按「加入日期」，自動幫他加進去（防呆設計）
+      const pendingDate = document.getElementById('datePicker').value;
+      if (pendingDate && !draftDates.includes(pendingDate)) {
+        draftDates.push(pendingDate);
+        draftDates.sort();
+        renderDraftDates();
+      }
+
       const slots = Array.from(document.querySelectorAll('#presetSlots input:checked')).map(el => el.value);
       const rawLocs = document.getElementById('eventLocations').value.split('\n').map(s => s.trim()).filter(Boolean);
       const locations = rawLocs.length > 0 ? rawLocs : ['地點待定'];
@@ -223,25 +266,40 @@
       btn.disabled = true;
       btn.innerText = '建立中...';
 
-      google.script.run.withSuccessHandler(res => {
-        if (res.success) {
-          window.top.location.href = `${SCRIPT_URL}?id=${res.eventId}`;
+      try {
+        const res = await callBackend('createEvent', { title, dates: draftDates, timeSlots: slots, locations });
+        if (res && res.success) {
+          // 跳轉到專屬投票網址
+          const targetUrl = `${GAS_API_URL}?id=${res.eventId}`;
+          if (isGasEnv) {
+            window.top.location.href = targetUrl;
+          } else {
+            window.location.href = `${window.location.pathname}?id=${res.eventId}`;
+          }
+        } else {
+          alert('建立失敗：' + (res ? res.message : '未知錯誤'));
+          btn.disabled = false;
+          btn.innerText = '產生投票連結';
         }
-      }).createEvent({ title, dates: draftDates, timeSlots: slots, locations });
+      } catch (err) {
+        alert('建立時發生錯誤：' + (err.message || err));
+        btn.disabled = false;
+        btn.innerText = '產生投票連結';
+      }
     }
 
     // --- 投票與統計 ---
-    function loadEvent(id) {
-      google.script.run.withSuccessHandler(res => {
+    async function loadEvent(id) {
+      try {
+        const res = await callBackend('getEventData', { eventId: id });
         document.getElementById('loading').classList.add('hidden');
-        if (!res.success) {
-          alert(res.message);
+        if (!res || !res.success) {
+          alert(res ? res.message : '找不到活動資料');
           return;
         }
         currentEvent = res.event;
         currentVotes = res.votes;
 
-        // 若本地已有記憶暱稱且該暱稱已投過票，自動勾選其原本的選項
         const savedName = localStorage.getItem('gas_meetup_username');
         if (savedName) {
           const existing = currentVotes.find(v => v.userName.toLowerCase() === savedName.toLowerCase());
@@ -254,7 +312,9 @@
 
         document.getElementById('voteView').classList.remove('hidden');
         renderVotePage();
-      }).getEventData(id);
+      } catch (err) {
+        document.getElementById('loading').innerHTML = `<p class="text-red-500">載入失敗：${err.message || err}</p>`;
+      }
     }
 
     function renderVotePage() {
@@ -309,7 +369,6 @@
           </button>`;
       }).join('');
 
-      // 更新最高共識看板與 Google 日曆連結
       if (currentVotes.length > 0) {
         document.getElementById('bestSummary').classList.remove('hidden');
         const bestTimeKeys = Object.entries(timeCounts).filter(([_, c]) => c === maxTimeVote && c > 0).map(([k]) => k);
@@ -320,11 +379,10 @@
         document.getElementById('bestTimeText').innerText = bestTimesDisplay.length ? `${bestTimesDisplay.join('、')} (${maxTimeVote}票)` : '尚無';
         document.getElementById('bestLocText').innerText = bestLocs.length ? `${bestLocs.join('、')} (${maxLocVote}票)` : '尚無';
 
-        // 組合一鍵加入 Google 日曆連結
         const topLoc = bestLocs[0] || '';
         const topDate = bestTimeKeys[0] ? bestTimeKeys[0].split('_')[0].replace(/-/g, '') : '';
         const calDatesParam = topDate ? `&dates=${topDate}/${topDate}` : '';
-        const calDetails = encodeURIComponent(`投票時間結果：${bestTimesDisplay.join('、')}\n投票頁面：${SCRIPT_URL}?id=${EVENT_ID}`);
+        const calDetails = encodeURIComponent(`投票時間結果：${bestTimesDisplay.join('、')}\n投票頁面：${GAS_API_URL}?id=${EVENT_ID}`);
         document.getElementById('gcalBtn').href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(currentEvent.title)}${calDatesParam}&location=${encodeURIComponent(topLoc)}&details=${calDetails}`;
       }
 
@@ -348,7 +406,7 @@
       renderVotePage();
     }
 
-    function handleSubmitVote() {
+    async function handleSubmitVote() {
       const userName = document.getElementById('userName').value.trim();
       const newLocation = document.getElementById('newLocationInput').value.trim();
 
@@ -361,35 +419,42 @@
         return;
       }
 
-      // 儲存暱稱到本地瀏覽器
       localStorage.setItem('gas_meetup_username', userName);
 
       const btn = document.getElementById('submitVoteBtn');
       btn.disabled = true;
       btn.innerText = '送出中...';
 
-      google.script.run.withSuccessHandler(res => {
+      try {
+        const res = await callBackend('submitVote', {
+          eventId: EVENT_ID,
+          userName: userName,
+          selectedTimes: Array.from(myTimes),
+          selectedLocations: Array.from(myLocations),
+          newLocation: newLocation
+        });
+
         btn.disabled = false;
         btn.innerText = '更新我的時間與地點';
         document.getElementById('newLocationInput').value = '';
-        if (res.success) {
+        if (res && res.success) {
           currentEvent = res.event;
           currentVotes = res.votes;
           if (newLocation) myLocations.add(newLocation);
           renderVotePage();
           alert('已成功記錄你的選擇！');
+        } else {
+          alert('送出失敗：' + (res ? res.message : '未知錯誤'));
         }
-      }).submitVote({
-        eventId: EVENT_ID,
-        userName: userName,
-        selectedTimes: Array.from(myTimes),
-        selectedLocations: Array.from(myLocations),
-        newLocation: newLocation
-      });
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = '送出我的時間與地點';
+        alert('送出時發生錯誤：' + (err.message || err));
+      }
     }
 
     function copyShareLink() {
-      const url = `${SCRIPT_URL}?id=${EVENT_ID}`;
+      const url = `${GAS_API_URL}?id=${EVENT_ID}`;
       navigator.clipboard.writeText(url).then(() => {
         const btn = document.getElementById('copyBtn');
         btn.innerHTML = '<span>✅</span> 已複製連結！';
