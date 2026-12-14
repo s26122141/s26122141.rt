@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>聚會零摩擦協調器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .slot-btn { transition: all 0.15s ease; user-select: none; }
+    .slot-selected { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-20">
+
+  <!-- 頂部導覽 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="font-bold text-lg text-emerald-600 flex items-center gap-2">
+        <span>⚡</span> 聚會零摩擦協調器
+      </div>
+      <a href="https://script.google.com/macros/s/AKfycbyoeQTrrPEHXRuFYc647DSwYBj2K9TR8b2ARhM18s1PYH21LN7BMLJTuN7qSdmkNaIc/exec" 
+         target="_top"
+         class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full font-medium">
+        + 發起新聚會
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 mt-6">
+    <!-- Loading 狀態 -->
+    <div id="loading" class="text-center py-20">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-500 border-t-transparent"></div>
+      <p class="mt-2 text-slate-500 text-sm">載入中...</p>
+    </div>
+
+    <!-- 畫面 A：建立新活動 -->
+    <div id="createView" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <h1 class="text-xl font-bold mb-1">建立新聚會投票</h1>
+      <p class="text-sm text-slate-500 mb-6">30 秒建立連結，免註冊直接傳到群組投票。</p>
+
+      <div class="space-y-5">
+        <div>
+          <label class="block text-sm font-semibold mb-1">聚會名稱 *</label>
+          <input id="eventTitle" type="text" placeholder="例如：週五下班燒肉局 / 部門慶功宴" 
+                 class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">選擇候選日期（可多選）*</label>
+          <div class="flex gap-2 mb-2">
+            <input id="datePicker" type="date" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+            <button type="button" onclick="addDate()" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-700">
+              加入日期
+            </button>
+          </div>
+          <div id="selectedDatesList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">選擇時段選項 *</label>
+          <div class="flex flex-wrap gap-2" id="presetSlots">
+            <label class="cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1.5">
+              <input type="checkbox" value="中午 (12:00)" checked class="accent-emerald-600"> 中午 (12:00)
+            </label>
+            <label class="cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1.5">
+              <input type="checkbox" value="下午茶 (15:00)" class="accent-emerald-600"> 下午茶 (15:00)
+            </label>
+            <label class="cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1.5">
+              <input type="checkbox" value="晚餐 (18:30)" checked class="accent-emerald-600"> 晚餐 (18:30)
+            </label>
+            <label class="cursor-pointer bg-slate-100 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1.5">
+              <input type="checkbox" value="宵夜/續攤 (21:00)" class="accent-emerald-600"> 宵夜/續攤 (21:00)
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">候選地點 / 餐廳（選填，每行一個）</label>
+          <textarea id="eventLocations" rows="3" placeholder="屋馬燒肉&#10;海底撈&#10;待定（大家決定）" 
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button onclick="handleCreateEvent()" id="createBtn"
+                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition">
+          產生投票連結
+        </button>
+      </div>
+    </div>
+
+    <!-- 畫面 B：參與投票與即時統計 -->
+    <div id="voteView" class="hidden space-y-6">
+      <!-- 活動標題與分享列 -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">投票進行中</span>
+          <h1 id="viewTitle" class="text-2xl font-bold mt-1"></h1>
+          <p id="participantCount" class="text-sm text-slate-500 mt-0.5">目前 0 人參與</p>
+        </div>
+        <button onclick="copyShareLink()" id="copyBtn"
+                class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0">
+          <span>🔗</span> 複製邀請連結
+        </button>
+      </div>
+
+      <!-- 最佳結果看板 (自動計算 + 一鍵加日曆) -->
+      <div id="bestSummary" class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1">🏆 目前最高共識</div>
+            <div class="space-y-1 text-sm">
+              <div><span class="text-slate-600">最佳時間：</span><strong id="bestTimeText" class="text-emerald-900">-</strong></div>
+              <div><span class="text-slate-600">首選地點：</span><strong id="bestLocText" class="text-emerald-900">-</strong></div>
+            </div>
+          </div>
+          <a id="gcalBtn" href="#" target="_blank"
+             class="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shrink-0 shadow-xs">
+            <span>📅</span> 加入 Google 日曆
+          </a>
+        </div>
+      </div>
+
+      <!-- 填寫區 -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+        <div>
+          <label class="block text-sm font-bold mb-1">1. 你的名字 / 暱稱 *</label>
+          <input id="userName" type="text" placeholder="輸入暱稱（下次開啟自動帶入）" 
+                 class="w-full sm:w-72 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <!-- 時間矩陣選擇 -->
+        <div>
+          <label class="block text-sm font-bold mb-2">2. 點選你可以的時間（顏色越深代表越多人可）</label>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse" id="timeMatrix"></table>
+          </div>
+        </div>
+
+        <!-- 地點選擇 -->
+        <div>
+          <label class="block text-sm font-bold mb-2">3. 選擇想去的地點（可複選）</label>
+          <div id="locationList" class="flex flex-wrap gap-2 mb-3"></div>
+          <div class="flex gap-2">
+            <input id="newLocationInput" type="text" placeholder="或新增其他餐廳/地點提案..." 
+                   class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm">
+          </div>
+        </div>
+
+        <button onclick="handleSubmitVote()" id="submitVoteBtn"
+                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition">
+          送出我的時間與地點
+        </button>
+      </div>
+
+      <!-- 參與者明細 -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <h3 class="text-sm font-bold text-slate-700 mb-3">已回覆名單</h3>
+        <div id="votersDetail" class="space-y-2 text-sm text-slate-600"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // 綁定您的正式 GAS 部署網址
+    const FIXED_GAS_URL = "https://script.google.com/macros/s/AKfycbyoeQTrrPEHXRuFYc647DSwYBj2K9TR8b2ARhM18s1PYH21LN7BMLJTuN7qSdmkNaIc/exec";
+    const SCRIPT_URL = ("<?= scriptUrl ?>".startsWith("http")) ? "<?= scriptUrl ?>" : FIXED_GAS_URL;
+    const EVENT_ID = "<?= eventId ?>".startsWith("<") ? (new URLSearchParams(window.location.search).get('id') || "") : "<?= eventId ?>";
+    
+    let draftDates = [];
+    let currentEvent = null;
+    let currentVotes = [];
+    let myTimes = new Set();
+    let myLocations = new Set();
+
+    window.onload = () => {
+      // 自動帶入上次儲存的暱稱（零摩擦設計）
+      const savedName = localStorage.getItem('gas_meetup_username');
+      if (savedName) {
+        document.getElementById('userName').value = savedName;
+      }
+
+      if (!EVENT_ID) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('createView').classList.remove('hidden');
+      } else {
+        loadEvent(EVENT_ID);
+      }
+    };
+
+    // --- 建立活動 ---
+    function addDate() {
+      const val = document.getElementById('datePicker').value;
+      if (!val || draftDates.includes(val)) return;
+      draftDates.push(val);
+      draftDates.sort();
+      renderDraftDates();
+    }
+
+    function removeDate(d) {
+      draftDates = draftDates.filter(item => item !== d);
+      renderDraftDates();
+    }
+
+    function renderDraftDates() {
+      const container = document.getElementById('selectedDatesList');
+      container.innerHTML = draftDates.map(d => `
+        <span class="bg-emerald-100 text-emerald-800 text-xs font-medium px-2.5 py-1 rounded-full flex items-center gap-1.5">
+          ${d} <button onclick="removeDate('${d}')" class="hover:text-red-600 font-bold">×</button>
+        </span>
+      `).join('');
+    }
+
+    function handleCreateEvent() {
+      const title = document.getElementById('eventTitle').value.trim();
+      const slots = Array.from(document.querySelectorAll('#presetSlots input:checked')).map(el => el.value);
+      const rawLocs = document.getElementById('eventLocations').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const locations = rawLocs.length > 0 ? rawLocs : ['地點待定'];
+
+      if (!title || draftDates.length === 0 || slots.length === 0) {
+        alert('請填寫活動名稱，並至少選擇一個日期與時段！');
+        return;
+      }
+
+      const btn = document.getElementById('createBtn');
+      btn.disabled = true;
+      btn.innerText = '建立中...';
+
+      google.script.run.withSuccessHandler(res => {
+        if (res.success) {
+          window.top.location.href = `${SCRIPT_URL}?id=${res.eventId}`;
+        }
+      }).createEvent({ title, dates: draftDates, timeSlots: slots, locations });
+    }
+
+    // --- 投票與統計 ---
+    function loadEvent(id) {
+      google.script.run.withSuccessHandler(res => {
+        document.getElementById('loading').classList.add('hidden');
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+        currentEvent = res.event;
+        currentVotes = res.votes;
+
+        // 若本地已有記憶暱稱且該暱稱已投過票，自動勾選其原本的選項
+        const savedName = localStorage.getItem('gas_meetup_username');
+        if (savedName) {
+          const existing = currentVotes.find(v => v.userName.toLowerCase() === savedName.toLowerCase());
+          if (existing) {
+            myTimes = new Set(existing.selectedTimes);
+            myLocations = new Set(existing.selectedLocations);
+            document.getElementById('submitVoteBtn').innerText = '更新我的時間與地點';
+          }
+        }
+
+        document.getElementById('voteView').classList.remove('hidden');
+        renderVotePage();
+      }).getEventData(id);
+    }
+
+    function renderVotePage() {
+      document.getElementById('viewTitle').innerText = currentEvent.title;
+      document.getElementById('participantCount').innerText = `目前 ${currentVotes.length} 人參與`;
+
+      const timeCounts = {};
+      currentVotes.forEach(v => v.selectedTimes.forEach(t => timeCounts[t] = (timeCounts[t] || 0) + 1));
+      const maxTimeVote = Math.max(0, ...Object.values(timeCounts));
+
+      let tableHtml = `<thead><tr><th class="p-2 text-left text-slate-400 font-normal">日期 \\ 時段</th>`;
+      currentEvent.timeSlots.forEach(slot => {
+        tableHtml += `<th class="p-2 text-center font-semibold text-slate-700">${slot}</th>`;
+      });
+      tableHtml += `</tr></thead><tbody>`;
+
+      currentEvent.dates.forEach(date => {
+        const shortDate = date.slice(5);
+        tableHtml += `<tr class="border-t border-slate-100"><td class="p-2 font-medium whitespace-nowrap">${shortDate}</td>`;
+        currentEvent.timeSlots.forEach(slot => {
+          const key = `${date}_${slot}`;
+          const count = timeCounts[key] || 0;
+          const isSelected = myTimes.has(key);
+          const opacity = maxTimeVote > 0 ? (count / maxTimeVote) * 0.35 : 0;
+          const bgStyle = isSelected ? '' : `background-color: rgba(16, 185, 129, ${opacity});`;
+
+          tableHtml += `
+            <td class="p-1.5 text-center">
+              <button type="button" onclick="toggleTime('${key}')" style="${bgStyle}"
+                class="slot-btn w-full py-2.5 px-2 rounded-lg border text-xs font-semibold ${isSelected ? 'slot-selected' : 'border-slate-200 text-slate-700 hover:border-emerald-400'}">
+                ${isSelected ? '✓ ' : ''}${count} 票
+              </button>
+            </td>`;
+        });
+        tableHtml += `</tr>`;
+      });
+      tableHtml += `</tbody>`;
+      document.getElementById('timeMatrix').innerHTML = tableHtml;
+
+      const locCounts = {};
+      currentVotes.forEach(v => v.selectedLocations.forEach(l => locCounts[l] = (locCounts[l] || 0) + 1));
+
+      const locContainer = document.getElementById('locationList');
+      locContainer.innerHTML = currentEvent.locations.map(loc => {
+        const count = locCounts[loc] || 0;
+        const isSelected = myLocations.has(loc);
+        return `
+          <button type="button" onclick="toggleLocation('${loc}')"
+            class="slot-btn px-3.5 py-2 rounded-xl border text-sm font-medium flex items-center gap-2 ${isSelected ? 'slot-selected' : 'bg-white border-slate-200 hover:border-emerald-400'}">
+            <span>${loc}</span>
+            <span class="text-xs px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
+          </button>`;
+      }).join('');
+
+      // 更新最高共識看板與 Google 日曆連結
+      if (currentVotes.length > 0) {
+        document.getElementById('bestSummary').classList.remove('hidden');
+        const bestTimeKeys = Object.entries(timeCounts).filter(([_, c]) => c === maxTimeVote && c > 0).map(([k]) => k);
+        const bestTimesDisplay = bestTimeKeys.map(k => k.replace('_', ' '));
+        const maxLocVote = Math.max(0, ...Object.values(locCounts));
+        const bestLocs = Object.entries(locCounts).filter(([_, c]) => c === maxLocVote && c > 0).map(([k]) => k);
+
+        document.getElementById('bestTimeText').innerText = bestTimesDisplay.length ? `${bestTimesDisplay.join('、')} (${maxTimeVote}票)` : '尚無';
+        document.getElementById('bestLocText').innerText = bestLocs.length ? `${bestLocs.join('、')} (${maxLocVote}票)` : '尚無';
+
+        // 組合一鍵加入 Google 日曆連結
+        const topLoc = bestLocs[0] || '';
+        const topDate = bestTimeKeys[0] ? bestTimeKeys[0].split('_')[0].replace(/-/g, '') : '';
+        const calDatesParam = topDate ? `&dates=${topDate}/${topDate}` : '';
+        const calDetails = encodeURIComponent(`投票時間結果：${bestTimesDisplay.join('、')}\n投票頁面：${SCRIPT_URL}?id=${EVENT_ID}`);
+        document.getElementById('gcalBtn').href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(currentEvent.title)}${calDatesParam}&location=${encodeURIComponent(topLoc)}&details=${calDetails}`;
+      }
+
+      const detailContainer = document.getElementById('votersDetail');
+      detailContainer.innerHTML = currentVotes.length === 0 
+        ? '<p class="text-slate-400">還沒有人填寫，搶頭香吧！</p>'
+        : currentVotes.map(v => `
+            <div class="flex justify-between items-center py-1.5 border-b border-slate-100 last:border-0">
+              <span class="font-semibold text-slate-800">${v.userName}</span>
+              <span class="text-xs text-slate-500">可配合 ${v.selectedTimes.length} 個時段 / ${v.selectedLocations.join(', ') || '不限地點'}</span>
+            </div>`).join('');
+    }
+
+    function toggleTime(key) {
+      myTimes.has(key) ? myTimes.delete(key) : myTimes.add(key);
+      renderVotePage();
+    }
+
+    function toggleLocation(loc) {
+      myLocations.has(loc) ? myLocations.delete(loc) : myLocations.add(loc);
+      renderVotePage();
+    }
+
+    function handleSubmitVote() {
+      const userName = document.getElementById('userName').value.trim();
+      const newLocation = document.getElementById('newLocationInput').value.trim();
+
+      if (!userName) {
+        alert('請輸入你的名字或暱稱！');
+        return;
+      }
+      if (myTimes.size === 0) {
+        alert('請至少選擇一個你可以的時間！');
+        return;
+      }
+
+      // 儲存暱稱到本地瀏覽器
+      localStorage.setItem('gas_meetup_username', userName);
+
+      const btn = document.getElementById('submitVoteBtn');
+      btn.disabled = true;
+      btn.innerText = '送出中...';
+
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerText = '更新我的時間與地點';
+        document.getElementById('newLocationInput').value = '';
+        if (res.success) {
+          currentEvent = res.event;
+          currentVotes = res.votes;
+          if (newLocation) myLocations.add(newLocation);
+          renderVotePage();
+          alert('已成功記錄你的選擇！');
+        }
+      }).submitVote({
+        eventId: EVENT_ID,
+        userName: userName,
+        selectedTimes: Array.from(myTimes),
+        selectedLocations: Array.from(myLocations),
+        newLocation: newLocation
+      });
+    }
+
+    function copyShareLink() {
+      const url = `${SCRIPT_URL}?id=${EVENT_ID}`;
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.innerHTML = '<span>✅</span> 已複製連結！';
+        setTimeout(() => btn.innerHTML = '<span>🔗</span> 複製邀請連結', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
